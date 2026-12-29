@@ -2,8 +2,8 @@
   {
     "id": "justwatch",
     "label": {
-      "en": "Where to watch",
-      "es": "Dónde ver"
+      "en": "Where to watch (JustWatch)",
+      "es": "Dónde ver (JustWatch)"
     },
     "url_template": {
       "en": "https://www.justwatch.com/us/search?q={title}",
@@ -12,15 +12,15 @@
     "enabled": true
   },
   {
-    "id": "option-2",
+    "id": "trailer",
     "label": {
-      "en": "Option 2",
-      "es": "Opción 2"
+      "en": "Watch trailer (YouTube)",
+      "es": "Ver tráiler (YouTube)"
     },
     "url_template": {
-      "en": "https://example.com/movie/{imdb_id}",
-      "es": "https://example.com/movie/{imdb_id}"
+      "en": "https://www.youtube.com/results?search_query={title}+{year}+official+trailer",
+      "es": "https://www.youtube.com/results?search_query={title}+{year}+trailer"
     },
-    "enabled": false
+    "enabled": true
   }
 ]

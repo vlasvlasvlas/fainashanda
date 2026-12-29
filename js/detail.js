@@ -124,13 +124,17 @@ export function renderDetail(movie, state) {
   }
 
   const watchLinks = resolveWatchLinks(movie, sources, lang)
-  const watchLinksHtml = watchLinks.map((w, idx) => {
-    const extAttrs = w.isMagnet ? '' : ' target="_blank" rel="noopener"'
-    const cls = idx === 0 ? 'outlink outlink--full outlink--watch' : 'outlink outlink--alt'
-    const prefix = idx === 0 ? '▶ ' : ''
-    const suffix = w.isMagnet ? '' : ' ↗'
-    return `<a class="${cls}" href="${escapeHtml(w.href)}"${extAttrs}>${prefix}${escapeHtml(w.label)}${suffix}</a>`
-  }).join('')
+  const primaryWatch = watchLinks[0] || null
+  const altWatches = watchLinks.slice(1)
+  const primaryWatchHtml = primaryWatch
+    ? `<a class="outlink outlink--full outlink--watch" href="${escapeHtml(primaryWatch.href)}"${primaryWatch.isMagnet ? '' : ' target="_blank" rel="noopener"'}>▶ ${escapeHtml(primaryWatch.label)}${primaryWatch.isMagnet ? '' : ' ↗'}</a>`
+    : ''
+  const altWatchesHtml = altWatches.length > 0
+    ? `<div class="watch-alts${altWatches.length === 1 ? ' watch-alts--single' : ''}">${altWatches.map(w => `<a class="outlink" href="${escapeHtml(w.href)}"${w.isMagnet ? '' : ' target="_blank" rel="noopener"'}>${escapeHtml(w.label)}${w.isMagnet ? '' : ' ↗'}</a>`).join('')}</div>`
+    : ''
+  const watchBlockHtml = (primaryWatchHtml || altWatchesHtml)
+    ? `<div class="watch-links">${primaryWatchHtml}${altWatchesHtml}</div>`
+    : ''
   const imdbHref = safeHref(movie.imdb_url)
   const letterboxdHref = safeHref(movie.letterboxd_url)
   const ratingBadge = typeof movie.imdb_rating === 'number' ? ` · IMDb ${movie.imdb_rating.toFixed(1)}` : ''
@@ -151,8 +155,8 @@ export function renderDetail(movie, state) {
     <section class="detail">
       <div class="detail-media">
         <div class="poster" style="background-image:url('${escapeHtml(movie.poster)}')" role="img" aria-label="${escapeHtml(t('common.poster', { title: movie.title }, lang))}"></div>
+        ${watchBlockHtml}
         <div class="outlinks">
-          ${watchLinksHtml}
           ${imdbHref ? `<a class="outlink" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">${escapeHtml(t('detail.imdb', {}, lang))} ↗</a>` : ''}
           ${letterboxdHref ? `<a class="outlink" href="${escapeHtml(letterboxdHref)}" target="_blank" rel="noopener">${escapeHtml(t('detail.letterboxd', {}, lang))} ↗</a>` : ''}
           ${torrentLinksHtml}

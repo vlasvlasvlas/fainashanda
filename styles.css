@@ -817,6 +817,21 @@ select.tz-select {
   box-shadow: var(--shadow-card);
 }
 
+.watch-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.watch-alts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+.watch-alts--single {
+  grid-template-columns: 1fr;
+}
+
 .outlinks {
   display: grid;
   grid-template-columns: 1fr 1fr;
