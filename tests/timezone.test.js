@@ -1,0 +1,127 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  parseHMS, formatHMS,
+  nextNYEMidnight, computePressPlayAt,
+  filmStatus, listTimezones,
+  formatLocalTime
+} from '../js/timezone.js'
+
+test('parseHMS basic', () => {
+  assert.equal(parseHMS('02:30:55'), 2 * 3600 + 30 * 60 + 55)
+})
+
+test('parseHMS single-digit hours', () => {
+  assert.equal(parseHMS('0:30:03'), 30 * 60 + 3)
+})
+
+test('parseHMS malformed throws', () => {
+  assert.throws(() => parseHMS('bad'))
+  assert.throws(() => parseHMS('01:60:00'))
+})
+
+test('formatHMS roundtrip', () => {
+  for (const s of [0, 5, 60, 3600, 9055, 7261]) {
+    assert.equal(parseHMS(formatHMS(s)), s)
+  }
+})
+
+test('formatHMS always HH:MM:SS', () => {
+  assert.equal(formatHMS(0), '00:00:00')
+  assert.equal(formatHMS(3661), '01:01:01')
+})
+
+function localParts(date, tz) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false
+  }).formatToParts(date)
+  const o = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]))
+  return `${o.year}-${o.month}-${o.day} ${o.hour === '24' ? '00' : o.hour}:${o.minute}:${o.second}`
+}
+
+test('nextNYEMidnight (Buenos Aires, mid-year) lands on Jan 1 00:00:00', () => {
+  const now = new Date('2026-06-15T12:00:00Z')
+  const out = nextNYEMidnight(now, 'America/Argentina/Buenos_Aires')
+  assert.equal(localParts(out, 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
+})
+
+test('nextNYEMidnight inside grace window (01:00 local Jan 1) returns that same NYE', () => {
+  // 01:00 AR Jan 1 2027 = 04:00 UTC
+  const now = new Date('2027-01-01T04:00:00Z')
+  const out = nextNYEMidnight(now, 'America/Argentina/Buenos_Aires')
+  assert.equal(localParts(out, 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
+})
+
+test('nextNYEMidnight past grace window (07:00 local Jan 1) rolls to next year', () => {
+  // 07:00 AR Jan 1 2027 = 10:00 UTC
+  const now = new Date('2027-01-01T10:00:00Z')
+  const out = nextNYEMidnight(now, 'America/Argentina/Buenos_Aires')
+  assert.equal(localParts(out, 'America/Argentina/Buenos_Aires'), '2028-01-01 00:00:00')
+})
+
+test('nextNYEMidnight (Auckland, NZDT) correct across DST zone', () => {
+  const now = new Date('2026-12-01T00:00:00Z')
+  const out = nextNYEMidnight(now, 'Pacific/Auckland')
+  assert.equal(localParts(out, 'Pacific/Auckland'), '2027-01-01 00:00:00')
+})
+
+test('nextNYEMidnight (UTC) exact', () => {
+  const now = new Date('2026-06-15T00:00:00Z')
+  const out = nextNYEMidnight(now, 'UTC')
+  assert.equal(out.toISOString(), '2027-01-01T00:00:00.000Z')
+})
+
+test('computePressPlayAt subtracts cue seconds and offset', () => {
+  const midnight = new Date('2027-01-01T03:00:00Z') // AR local midnight
+  const out = computePressPlayAt(midnight, parseHMS('02:30:55'), 0)
+  // 03:00:00 UTC minus 2h30m55s = 00:29:05 UTC = 21:29:05 AR previous day
+  assert.equal(out.toISOString(), '2027-01-01T00:29:05.000Z')
+})
+
+test('computePressPlayAt honors positive offset (push earlier)', () => {
+  const midnight = new Date('2027-01-01T03:00:00Z')
+  const a = computePressPlayAt(midnight, parseHMS('02:30:55'), 0)
+  const b = computePressPlayAt(midnight, parseHMS('02:30:55'), 2)
+  assert.equal(b.getTime(), a.getTime() - 2000)
+})
+
+test('filmStatus future', () => {
+  const now = new Date('2027-01-01T00:00:00Z')
+  const press = new Date('2027-01-01T01:00:00Z')
+  assert.equal(filmStatus(now, press, 7200), 'future')
+})
+
+test('filmStatus in_progress (now equal to press is in_progress)', () => {
+  const now = new Date('2027-01-01T01:00:00Z')
+  const press = new Date('2027-01-01T01:00:00Z')
+  assert.equal(filmStatus(now, press, 7200), 'in_progress')
+})
+
+test('filmStatus too_late at end of runtime boundary', () => {
+  const now = new Date('2027-01-01T03:00:00Z')
+  const press = new Date('2027-01-01T01:00:00Z')
+  assert.equal(filmStatus(now, press, 7200), 'too_late')
+})
+
+test('filmStatus too_late past end', () => {
+  const now = new Date('2027-01-01T05:00:00Z')
+  const press = new Date('2027-01-01T01:00:00Z')
+  assert.equal(filmStatus(now, press, 7200), 'too_late')
+})
+
+test('listTimezones pins detected zone first', () => {
+  const list = listTimezones('America/Argentina/Buenos_Aires')
+  assert.equal(list[0].value, 'America/Argentina/Buenos_Aires')
+  assert.ok(list.length >= 20)
+})
+
+test('formatLocalTime en uses 12h, es uses 24h', () => {
+  const d = new Date('2027-01-01T00:29:05Z') // = 21:29:05 AR prior day
+  const en = formatLocalTime(d, 'America/Argentina/Buenos_Aires', 'en')
+  const es = formatLocalTime(d, 'America/Argentina/Buenos_Aires', 'es')
+  assert.ok(/9:29:05.*PM/i.test(en), `en: ${en}`)
+  assert.ok(/21:29:05/.test(es), `es: ${es}`)
+})
