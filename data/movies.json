@@ -20,7 +20,8 @@
     "srt": "srt/tt4154796.srt",
     "imdb_url": "https://www.imdb.com/title/tt4154796/",
     "letterboxd_url": "https://letterboxd.com/film/avengers-endgame/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.4
   },
   {
     "imdb_id": "tt4154756",
@@ -43,7 +44,8 @@
     "srt": "srt/tt4154756.srt",
     "imdb_url": "https://www.imdb.com/title/tt4154756/",
     "letterboxd_url": "https://letterboxd.com/film/avengers-infinity-war/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.4
   },
   {
     "imdb_id": "tt0098635",
@@ -66,7 +68,8 @@
     "srt": "srt/tt0098635.srt",
     "imdb_url": "https://www.imdb.com/title/tt0098635/",
     "letterboxd_url": "https://letterboxd.com/film/when-harry-met-sally/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 7.7
   },
   {
     "imdb_id": "tt1343092",
@@ -89,7 +92,8 @@
     "srt": "srt/tt1343092.srt",
     "imdb_url": "https://www.imdb.com/title/tt1343092/",
     "letterboxd_url": "https://letterboxd.com/film/the-great-gatsby-2013/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 7.2
   },
   {
     "imdb_id": "tt0088763",
@@ -112,7 +116,8 @@
     "srt": "srt/tt0088763.srt",
     "imdb_url": "https://www.imdb.com/title/tt0088763/",
     "letterboxd_url": "https://letterboxd.com/film/back-to-the-future/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.5
   },
   {
     "imdb_id": "tt0075148",
@@ -135,7 +140,8 @@
     "srt": "srt/tt0075148.srt",
     "imdb_url": "https://www.imdb.com/title/tt0075148/",
     "letterboxd_url": "https://letterboxd.com/film/rocky/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.1
   },
   {
     "imdb_id": "tt0109830",
@@ -146,19 +152,20 @@
     "runtime": "02:22:00",
     "cue_timestamp": "01:41:12",
     "scene_short": {
-      "en": "NYE with Lt. Dan",
-      "es": "Año Nuevo con el Teniente Dan"
+      "en": "NYE toast with Lt. Dan",
+      "es": "Brindis con el Teniente Dan"
     },
     "scene_long": {
-      "en": "Forrest and Lt. Dan ring in the new year as the confetti falls.",
-      "es": "Forrest y el Teniente Dan reciben el año nuevo entre papel picado."
+      "en": "Forrest and Lt. Dan toast to the New Year as the confetti falls.",
+      "es": "Forrest y el Teniente Dan brindan en Año Nuevo mientras cae el papel picado."
     },
     "climax_line": "Happy New Year, Lieutenant Dan.",
     "poster": "posters/tt0109830.jpg",
     "srt": "srt/tt0109830.srt",
     "imdb_url": "https://www.imdb.com/title/tt0109830/",
     "letterboxd_url": "https://letterboxd.com/film/forrest-gump/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.8
   },
   {
     "imdb_id": "tt0167261",
@@ -181,7 +188,8 @@
     "srt": "srt/tt0167261.srt",
     "imdb_url": "https://www.imdb.com/title/tt0167261/",
     "letterboxd_url": "https://letterboxd.com/film/the-lord-of-the-rings-the-two-towers/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.8
   },
   {
     "imdb_id": "tt0167260",
@@ -204,7 +212,8 @@
     "srt": "srt/tt0167260.srt",
     "imdb_url": "https://www.imdb.com/title/tt0167260/",
     "letterboxd_url": "https://letterboxd.com/film/the-lord-of-the-rings-the-return-of-the-king/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 9
   },
   {
     "imdb_id": "tt1201607",
@@ -227,7 +236,8 @@
     "srt": "srt/tt1201607.srt",
     "imdb_url": "https://www.imdb.com/title/tt1201607/",
     "letterboxd_url": "https://letterboxd.com/film/harry-potter-and-the-deathly-hallows-part-2/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.1
   },
   {
     "imdb_id": "tt0137523",
@@ -250,7 +260,8 @@
     "srt": "srt/tt0137523.srt",
     "imdb_url": "https://www.imdb.com/title/tt0137523/",
     "letterboxd_url": "https://letterboxd.com/film/fight-club/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.8
   },
   {
     "imdb_id": "tt0076759",
@@ -273,7 +284,8 @@
     "srt": "srt/tt0076759.srt",
     "imdb_url": "https://www.imdb.com/title/tt0076759/",
     "letterboxd_url": "https://letterboxd.com/film/star-wars/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.6
   },
   {
     "imdb_id": "tt0121766",
@@ -296,7 +308,8 @@
     "srt": "srt/tt0121766.srt",
     "imdb_url": "https://www.imdb.com/title/tt0121766/",
     "letterboxd_url": "https://letterboxd.com/film/star-wars-episode-iii-revenge-of-the-sith/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 7.7
   },
   {
     "imdb_id": "tt0816692",
@@ -319,7 +332,8 @@
     "srt": "srt/tt0816692.srt",
     "imdb_url": "https://www.imdb.com/title/tt0816692/",
     "letterboxd_url": "https://letterboxd.com/film/interstellar/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.7
   },
   {
     "imdb_id": "tt0133093",
@@ -342,7 +356,8 @@
     "srt": "srt/tt0133093.srt",
     "imdb_url": "https://www.imdb.com/title/tt0133093/",
     "letterboxd_url": "https://letterboxd.com/film/the-matrix/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.7
   },
   {
     "imdb_id": "tt1375666",
@@ -365,7 +380,8 @@
     "srt": "srt/tt1375666.srt",
     "imdb_url": "https://www.imdb.com/title/tt1375666/",
     "letterboxd_url": "https://letterboxd.com/film/inception/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.8
   },
   {
     "imdb_id": "tt4633694",
@@ -388,7 +404,8 @@
     "srt": "srt/tt4633694.srt",
     "imdb_url": "https://www.imdb.com/title/tt4633694/",
     "letterboxd_url": "https://letterboxd.com/film/spider-man-into-the-spider-verse/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.4
   },
   {
     "imdb_id": "tt0382932",
@@ -411,7 +428,8 @@
     "srt": "srt/tt0382932.srt",
     "imdb_url": "https://www.imdb.com/title/tt0382932/",
     "letterboxd_url": "https://letterboxd.com/film/ratatouille/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8.1
   },
   {
     "imdb_id": "tt3783958",
@@ -434,7 +452,8 @@
     "srt": "srt/tt3783958.srt",
     "imdb_url": "https://www.imdb.com/title/tt3783958/",
     "letterboxd_url": "https://letterboxd.com/film/la-la-land/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 8
   },
   {
     "imdb_id": "tt0126029",
@@ -457,7 +476,8 @@
     "srt": "srt/tt0126029.srt",
     "imdb_url": "https://www.imdb.com/title/tt0126029/",
     "letterboxd_url": "https://letterboxd.com/film/shrek/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 7.9
   },
   {
     "imdb_id": "tt0298148",
@@ -480,7 +500,8 @@
     "srt": "srt/tt0298148.srt",
     "imdb_url": "https://www.imdb.com/title/tt0298148/",
     "letterboxd_url": "https://letterboxd.com/film/shrek-2/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 7.4
   },
   {
     "imdb_id": "tt1259521",
@@ -503,6 +524,7 @@
     "srt": "srt/tt1259521.srt",
     "imdb_url": "https://www.imdb.com/title/tt1259521/",
     "letterboxd_url": "https://letterboxd.com/film/the-cabin-in-the-woods/",
-    "torrent": null
+    "torrent": null,
+    "imdb_rating": 7
   }
 ]

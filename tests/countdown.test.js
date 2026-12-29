@@ -97,3 +97,21 @@ test('startCountdownLoop re-reads clock each tick (survives throttled tab)', () 
   // onReach fires when the last fakeNow call returns >= pressPlayAt
   assert.equal(reached, true)
 })
+
+test('renderCountdown uses ceil so T-400ms still shows 00:00:01 (never 00:00:00 early)', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date(press.getTime() - 400)
+  const html = renderCountdown(MOVIE, { now, pressPlayAt: press, lang: 'en', tz: 'UTC' })
+  assert.ok(html.includes('00:00:01'), html)
+  assert.ok(html.includes('data-phase="imminent"'))
+})
+
+test('renderNowPlaying positive drift_ms shifts elapsed clock forward and shows go-banner right after T-0', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date(press.getTime() + 1000)
+  const html = renderNowPlaying(MOVIE, {
+    now, pressPlayAt: press, cues: [], drift_ms: 5000, lang: 'es', runtimeSec: 10860
+  })
+  assert.ok(html.includes('00:00:06'), 'expected +5s drift to advance 00:00:01 -> 00:00:06')
+  assert.ok(html.includes('go-banner--visible'), 'expected visible GO banner in first 4s after T-0')
+})

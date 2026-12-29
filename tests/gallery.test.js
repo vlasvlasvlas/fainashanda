@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { filterMovies, renderGallery } from '../js/gallery.js'
+import { filterMovies, sortMovies, renderGallery, cardCountdownState, tickGalleryCountdowns } from '../js/gallery.js'
 
 async function loadMovies() {
   const text = await readFile(new URL('../data/movies.json', import.meta.url), 'utf8')
@@ -61,13 +61,14 @@ test('renderGallery output contains a card per filtered movie', async () => {
   assert.equal(matches.length, 22)
 })
 
-test('renderGallery hero example contains a time string and Endgame title', async () => {
+test('renderGallery hero example contains a time string and Forrest Gump title', async () => {
   const movies = await loadMovies()
   const html = renderGallery(movies, {
     tz: 'America/Argentina/Buenos_Aires', lang: 'en',
     now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
   })
-  assert.ok(html.includes('Avengers: Endgame'), 'hero should mention Endgame')
+  assert.ok(html.includes('Forrest Gump'), 'hero should mention Forrest Gump')
+  assert.ok(html.includes('Happy New Year, Lieutenant Dan.'), 'hero should include the NYE toast line')
   assert.ok(/\d{1,2}:\d{2}:\d{2}/.test(html), 'hero should include a time')
 })
 
@@ -98,7 +99,7 @@ test('renderGallery cards have a .card-countdown node', async () => {
   assert.equal(matches.length, 22)
 })
 
-import { tickGalleryCountdowns } from '../js/gallery.js'
+// tickGalleryCountdowns imported at top of file
 
 test('tickGalleryCountdowns writes "NOW" when now >= pressAt and shorter than runtime', () => {
   // Build a tiny DOM-like structure matching the real one
@@ -195,4 +196,94 @@ test('renderGallery shows no-results message when query matches nothing', async 
     now: new Date('2026-06-15T12:00:00Z'), genre: null, query: 'zzzzznothing', offsetSec: 0
   })
   assert.ok(!html.includes('class="card"'))
+})
+
+test('tickGalleryCountdowns ticks live seconds even when >= 48h away', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now1 = new Date('2026-12-29T13:18:53Z')
+  const now2 = new Date('2026-12-29T13:18:54Z')
+  const makeNode = () => ({
+    pressAt: press.toISOString(),
+    runtime: '03:01:00',
+    textContent: '',
+    getAttribute(k) { return k === 'data-press-at' ? this.pressAt : k === 'data-runtime' ? this.runtime : null }
+  })
+  const n1 = makeNode()
+  const n2 = makeNode()
+  tickGalleryCountdowns([n1], now1, 'es')
+  tickGalleryCountdowns([n2], now2, 'es')
+  assert.match(n1.textContent, /\d+d \d{2}:\d{2}:\d{2}/)
+  assert.notEqual(n1.textContent, n2.textContent, 'countdown should change every second')
+})
+
+test('cardCountdownState reports imminent within 10 minutes of T-0', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date(press.getTime() - 120 * 1000)
+  const st = cardCountdownState(now, press, 10860, 'en')
+  assert.equal(st.status, 'imminent')
+  assert.equal(st.text, '00:02:00')
+})
+
+test('cardCountdownState counts up HH:MM:SS after T-0 so user knows exact seek timestamp', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const t1 = cardCountdownState(new Date(press.getTime() + 1000), press, 10860, 'es')
+  assert.equal(t1.status, 'now')
+  assert.equal(t1.text, '00:00:01')
+  assert.equal(t1.label, 'PONELA EN')
+
+  const tLater = cardCountdownState(new Date(press.getTime() + (45 * 60 + 22) * 1000 + 600), press, 10860, 'es')
+  assert.equal(tLater.status, 'now')
+  assert.equal(tLater.text, '00:45:22')
+})
+
+test('cardCountdownState stays counting down right up to T-0 millisecond boundary', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const before = cardCountdownState(new Date(press.getTime() - 400), press, 10860, 'en')
+  assert.equal(before.status, 'imminent')
+  assert.equal(before.text, '00:00:01')
+
+  const rightAfter = cardCountdownState(new Date(press.getTime() + 400), press, 10860, 'en')
+  assert.equal(rightAfter.status, 'now')
+  assert.equal(rightAfter.text, 'PLAY NOW')
+})
+
+test('sortMovies soonest orders earliest press-play first and pushes too_late to end', async () => {
+  const movies = await loadMovies()
+  const nye = new Date('2027-01-01T03:00:00Z')
+  const earlyNow = new Date('2026-12-29T13:00:00Z')
+  const sorted = sortMovies(movies, { sort: 'soonest', nye, now: earlyNow, offsetSec: 0 })
+  // Longest cue_timestamp starts earliest (LOTR Two Towers 02:46:42), shortest starts last (Shrek 00:01:28)
+  assert.equal(sorted[0].imdb_id, 'tt0167261')
+  assert.equal(sorted[sorted.length - 1].imdb_id, 'tt0126029')
+})
+
+test('sortMovies imdb orders highest IMDb rating first', async () => {
+  const movies = await loadMovies()
+  const nye = new Date('2027-01-01T03:00:00Z')
+  const sorted = sortMovies(movies, { sort: 'imdb', nye, now: new Date('2026-12-29T13:00:00Z'), offsetSec: 0 })
+  assert.equal(sorted[0].imdb_id, 'tt0167260') // Return of the King 9.0
+  assert.equal(sorted[sorted.length - 1].imdb_id, 'tt1259521') // Cabin in the Woods 7.0
+})
+
+test('renderGallery includes GitHub Add Movie issue link', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'UTC', lang: 'es',
+    now: new Date('2026-12-29T13:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  assert.ok(html.includes('https://github.com/vlasvlasvlas/fainashanda/issues/new?template=add-movie.md'))
+})
+
+test('renderGallery cards include IMDb link and render Magnet link when torrent is populated', async () => {
+  const movies = await loadMovies()
+  const withTorrent = movies.map((m, i) =>
+    i === 0 ? { ...m, torrent: { magnet: 'magnet:?xt=urn:btih:0123456789abcdef', label: '1080p' } } : m
+  )
+  const html = renderGallery(withTorrent, {
+    tz: 'UTC', lang: 'es',
+    now: new Date('2026-12-29T13:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  assert.ok(html.includes('https://www.imdb.com/title/tt4154796/'))
+  assert.ok(html.includes('https://imdbplay.tech/movie/tt0167261'))
+  assert.ok(html.includes('magnet:?xt=urn:btih:0123456789abcdef'))
 })

@@ -2,18 +2,25 @@ import { loadMovies } from './js/data.js'
 import { detectLanguage, getLanguage, setLanguage, t } from './js/i18n/index.js'
 import {
   getTimezone, setTimezone, listTimezones,
-  parseHMS, nextNYEMidnight, computePressPlayAt, filmStatus
+  parseHMS, nextNYEMidnight, computePressPlayAt, filmStatus, formatLocalTime
 } from './js/timezone.js'
 import { createRouter } from './js/router.js'
 import { parseSRT } from './js/srt.js'
 import { createLifecycle } from './js/lifecycle.js'
-import { renderGallery, attachGalleryEvents, startGalleryCountdownLoop } from './js/gallery.js'
-import { renderDetail, attachDetailEvents } from './js/detail.js'
 import {
-  renderCountdown, startCountdownLoop,
-  renderNowPlaying, startNowPlayingLoop
+  renderGallery, renderGalleryCards, attachGalleryEvents, startGalleryCountdownLoop
+} from './js/gallery.js'
+import {
+  renderDetail, attachDetailEvents, startDetailCountdownLoop
+} from './js/detail.js'
+import {
+  renderCountdown, attachCountdownEvents, startCountdownLoop,
+  renderNowPlaying, attachNowPlayingEvents, startNowPlayingLoop
 } from './js/countdown.js'
 import { isFestiveWindow, applyTheme, startConfetti, startFestiveWatcher } from './js/theme.js'
+
+const REPO_URL = 'https://github.com/vlasvlasvlas/fainashanda'
+const REF_VIDEO_URL = 'https://www.youtube.com/watch?v=nElXffYrpLY'
 
 const app = document.getElementById('app')
 const confettiCanvas = document.getElementById('confetti')
@@ -24,12 +31,31 @@ const state = {
   tz: 'UTC',
   genre: null,
   query: '',
+  sort: 'soonest',
   offsetSec: 0,
   audioCue: false
 }
 
 const lifecycle = createLifecycle()
+const srtCache = new Map()
+let mountSeq = 0
 let stopConfetti = null
+let stopFestiveWatcher = null
+let sharedAudio = null
+let audioUnlocked = false
+let skipNextScrollReset = false
+
+function forceFestiveParam() {
+  try {
+    return new URLSearchParams(window.location.search).get('festive') === '1'
+  } catch {
+    return false
+  }
+}
+
+function isFestiveNow(now = new Date()) {
+  return forceFestiveParam() || isFestiveWindow(now, state.tz)
+}
 
 function setFestive(festive) {
   applyTheme(festive)
@@ -41,33 +67,190 @@ function setFestive(festive) {
   }
 }
 
-function renderHeader() {
-  const festive = isFestiveWindow(new Date(), state.tz)
-  const badge = festive ? `<span class="badge">${t('festive.badge')}</span>` : ''
+function getAudioElement() {
+  if (!sharedAudio && typeof Audio !== 'undefined') {
+    sharedAudio = new Audio('assets/cue.wav')
+  }
+  return sharedAudio
+}
+
+function unlockAudio() {
+  if (audioUnlocked) return
+  const el = getAudioElement()
+  if (!el || typeof el.play !== 'function') return
+  const prevMuted = el.muted
+  el.muted = true
+  const p = el.play()
+  if (p && typeof p.then === 'function') {
+    p.then(() => {
+      el.pause()
+      try { el.currentTime = 0 } catch { /* noop */ }
+      el.muted = prevMuted
+      audioUnlocked = true
+    }).catch(() => {
+      el.muted = prevMuted
+    })
+  } else {
+    el.muted = prevMuted
+  }
+}
+
+function readStorage(key) {
+  try { return window.localStorage.getItem(key) } catch { return null }
+}
+
+function writeStorage(key, value) {
+  try { window.localStorage.setItem(key, value) } catch { /* noop */ }
+}
+
+function readAudioCuePref() {
+  return readStorage('audioCue') === 'true'
+}
+
+function saveAudioCuePref(enabled) {
+  state.audioCue = Boolean(enabled)
+  writeStorage('audioCue', state.audioCue ? 'true' : 'false')
+}
+
+function readSessionDrift(imdb_id) {
+  try {
+    const raw = window.sessionStorage.getItem(`drift:${imdb_id}`)
+    const val = Number(raw)
+    return Number.isFinite(val) ? val : 0
+  } catch {
+    return 0
+  }
+}
+
+function saveSessionDrift(imdb_id, ms) {
+  try { window.sessionStorage.setItem(`drift:${imdb_id}`, String(ms)) } catch { /* noop */ }
+}
+
+function updateHeaderClock(now = new Date()) {
+  const el = document.getElementById('header-clock-time')
+  if (el) el.textContent = formatLocalTime(now, state.tz, state.lang)
+}
+
+function startHeaderClockOnly() {
+  let stopped = false
+  let timer = null
+  function tick() {
+    if (stopped) return
+    const now = new Date()
+    updateHeaderClock(now)
+    timer = setTimeout(tick, Math.max(50, 1000 - (now.getTime() % 1000) + 15))
+  }
+  tick()
+  return () => {
+    stopped = true
+    if (timer != null) clearTimeout(timer)
+  }
+}
+
+function captureControlFocus() {
+  const active = document.activeElement
+  if (!active) return null
+  if (active.id) return { id: active.id }
+  const lang = active.getAttribute && active.getAttribute('data-lang')
+  if (lang) return { lang }
+  return null
+}
+
+function restoreControlFocus(snap) {
+  if (!snap) return
+  if (snap.id) {
+    const el = document.getElementById(snap.id)
+    if (el) el.focus()
+  } else if (snap.lang) {
+    const el = app.querySelector(`.lang-toggle button[data-lang="${snap.lang}"]`)
+    if (el) el.focus()
+  }
+}
+
+function scrollToTopIfNavigating() {
+  if (skipNextScrollReset) {
+    skipNextScrollReset = false
+    return
+  }
+  if (typeof window.scrollTo === 'function') window.scrollTo(0, 0)
+}
+
+function renderHeader(now = new Date()) {
+  const festive = isFestiveNow(now)
+  const badge = festive ? `<span class="badge">${t('festive.badge', {}, state.lang)}</span>` : ''
   const tzs = listTimezones(state.tz)
-  const tzOptions = tzs.map(z => `<option value="${z.value}"${z.value === state.tz ? ' selected' : ''}>${z.label}</option>`).join('')
+  const tzOptions = tzs.map(z =>
+    `<option value="${z.value}"${z.value === state.tz ? ' selected' : ''}>${z.label}</option>`
+  ).join('')
+  const clockStr = formatLocalTime(now, state.tz, state.lang)
   return `
     <header class="site-header">
-      <div class="brand">Defainacaunda Films</div>
-      <div class="controls">
-        ${badge}
-        <select class="tz-select" id="tz-select" aria-label="${t('common.timezone')}">${tzOptions}</select>
-        <div class="lang-toggle" role="group" aria-label="Language">
-          <button data-lang="en" aria-pressed="${state.lang === 'en'}">EN</button>
-          <button data-lang="es" aria-pressed="${state.lang === 'es'}">ES</button>
+      <div class="site-header-inner">
+        <a class="brand" href="#/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3.5 2"/>
+            </svg>
+          </span>
+          <span class="brand-name">${t('brand.name', {}, state.lang)}</span>
+        </a>
+        <div class="controls">
+          ${badge}
+          <span class="header-clock" id="header-clock-time" title="${t('common.local_time', {}, state.lang)}">${clockStr}</span>
+          <select class="tz-select" id="tz-select" aria-label="${t('common.timezone', {}, state.lang)}">${tzOptions}</select>
+          <div class="lang-toggle" role="group" aria-label="${t('common.language', {}, state.lang)}">
+            <button type="button" data-lang="en" aria-pressed="${state.lang === 'en'}">EN</button>
+            <button type="button" data-lang="es" aria-pressed="${state.lang === 'es'}">ES</button>
+          </div>
         </div>
       </div>
     </header>
   `
 }
 
+function renderFooter() {
+  return `
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="footer-brand">
+          <strong>${t('brand.name', {}, state.lang)}</strong>
+          <span aria-hidden="true">·</span>
+          <a href="${REF_VIDEO_URL}" target="_blank" rel="noopener">${t('footer.ref', {}, state.lang)} ↗</a>
+        </div>
+        <div class="footer-links">
+          <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+      </div>
+    </footer>
+  `
+}
+
+function renderPage(bodyHtml, now = new Date()) {
+  return `${renderHeader(now)}<main class="page-shell">${bodyHtml}</main>${renderFooter()}`
+}
+
+function syncDocumentMeta() {
+  document.documentElement.lang = state.lang
+  document.title = `${t('brand.name', {}, state.lang)} — ${t('brand.sub', {}, state.lang)}`
+}
+
+function rerenderInPlace() {
+  const focusSnap = captureControlFocus()
+  skipNextScrollReset = true
+  router.navigate(window.location.hash || '#/')
+  restoreControlFocus(focusSnap)
+}
+
 function attachHeaderEvents() {
   app.querySelectorAll('.lang-toggle button').forEach(btn => {
     btn.addEventListener('click', () => {
       const lang = btn.getAttribute('data-lang')
+      if (lang === state.lang) return
       state.lang = lang
       setLanguage(lang, window.localStorage)
-      rerender()
+      syncDocumentMeta()
+      rerenderInPlace()
     })
   })
   const tzSel = app.querySelector('#tz-select')
@@ -75,104 +258,178 @@ function attachHeaderEvents() {
     tzSel.addEventListener('change', e => {
       state.tz = e.target.value
       setTimezone(state.tz, window.localStorage)
-      setFestive(isFestiveWindow(new Date(), state.tz))
-      rerender()
+      restartFestiveWatcher()
+      rerenderInPlace()
     })
   }
 }
 
-function rerender() {
-  router.navigate(window.location.hash || '#/')
+function restartFestiveWatcher() {
+  if (stopFestiveWatcher) {
+    stopFestiveWatcher()
+    stopFestiveWatcher = null
+  }
+  stopFestiveWatcher = startFestiveWatcher({ tz: state.tz }, festive => {
+    setFestive(forceFestiveParam() || festive)
+  })
 }
 
-// Preserve focus + caret on the gallery search input across rerenders.
-function captureFocus() {
-  const active = document.activeElement
-  if (!active || !active.id) return null
-  const sel = typeof active.selectionStart === 'number'
-    ? { start: active.selectionStart, end: active.selectionEnd }
-    : null
-  return { id: active.id, sel }
-}
+function updateGalleryGridInPlace() {
+  const host = document.getElementById('gallery-grid-host')
+  // Bail cleanly if we already navigated away from the gallery
+  if (!host) return
 
-function restoreFocus(snapshot) {
-  if (!snapshot) return
-  const el = document.getElementById(snapshot.id)
-  if (!el) return
-  el.focus()
-  if (snapshot.sel && typeof el.setSelectionRange === 'function') {
-    try { el.setSelectionRange(snapshot.sel.start, snapshot.sel.end) } catch { /* noop */ }
+  const now = new Date()
+  const { count, html } = renderGalleryCards(state.movies, {
+    tz: state.tz, lang: state.lang, now,
+    genre: state.genre, query: state.query, sort: state.sort, offsetSec: state.offsetSec
+  })
+  host.innerHTML = html
+
+  const countEl = document.getElementById('results-count')
+  if (countEl) {
+    const isFiltered = Boolean(state.genre || (state.query && state.query.trim()))
+    countEl.textContent = isFiltered
+      ? t('gallery.count', { shown: count, total: state.movies.length }, state.lang)
+      : ''
+  }
+
+  const searchBox = app.querySelector('.search-box')
+  const existingClear = document.getElementById('search-clear')
+  if (state.query && !existingClear && searchBox) {
+    const btn = document.createElement('button')
+    btn.className = 'search-clear'
+    btn.type = 'button'
+    btn.id = 'search-clear'
+    btn.setAttribute('aria-label', t('gallery.clear_search', {}, state.lang))
+    btn.textContent = '×'
+    searchBox.appendChild(btn)
+  } else if (!state.query && existingClear) {
+    existingClear.remove()
   }
 }
 
 function mountGallery() {
+  mountSeq++
   lifecycle.stop()
-  const snapshot = captureFocus()
-  const html = renderHeader() + renderGallery(state.movies, {
-    tz: state.tz, lang: state.lang, now: new Date(),
-    genre: state.genre, query: state.query, offsetSec: state.offsetSec
-  })
-  app.innerHTML = html
+  scrollToTopIfNavigating()
+  const now = new Date()
+  app.innerHTML = renderPage(renderGallery(state.movies, {
+    tz: state.tz, lang: state.lang, now,
+    genre: state.genre, query: state.query, sort: state.sort, offsetSec: state.offsetSec
+  }), now)
   attachHeaderEvents()
-  attachGalleryEvents(app, newState => {
-    Object.assign(state, newState)
-    mountGallery()
+  const detachEvents = attachGalleryEvents(app, patch => {
+    Object.assign(state, patch)
+    updateGalleryGridInPlace()
   })
-  restoreFocus(snapshot)
-  const stopper = startGalleryCountdownLoop(app, {
+  const stopLoop = startGalleryCountdownLoop(app, {
     getNow: () => new Date(),
-    getLang: () => state.lang
+    getLang: () => state.lang,
+    onTick: updateHeaderClock
+  })
+  lifecycle.setStopper(() => {
+    detachEvents()
+    stopLoop()
+  })
+}
+
+function mountDetail(imdb_id) {
+  mountSeq++
+  lifecycle.stop()
+  scrollToTopIfNavigating()
+  const movie = state.movies.find(m => m.imdb_id === imdb_id)
+  if (!movie) {
+    app.innerHTML = renderPage(`<p class="no-results">${t('common.not_found', {}, state.lang)}</p>`)
+    attachHeaderEvents()
+    lifecycle.setStopper(startHeaderClockOnly())
+    return
+  }
+  const now = new Date()
+  app.innerHTML = renderPage(renderDetail(movie, {
+    now, tz: state.tz, lang: state.lang,
+    offsetSec: state.offsetSec, audioCue: state.audioCue, movies: state.movies
+  }), now)
+  attachHeaderEvents()
+  attachDetailEvents(app, {
+    onOffsetChange: v => {
+      state.offsetSec = v
+      const snap = captureControlFocus()
+      skipNextScrollReset = true
+      mountDetail(imdb_id)
+      restoreControlFocus(snap)
+    },
+    onAudioCueChange: enabled => {
+      saveAudioCuePref(enabled)
+      if (enabled) unlockAudio()
+    },
+    onStart: () => {
+      if (state.audioCue) unlockAudio()
+      router.navigate(`#/film/${imdb_id}/countdown`)
+    }
+  })
+  const stopper = startDetailCountdownLoop(app, {
+    getNow: () => new Date(),
+    getLang: () => state.lang,
+    onTick: updateHeaderClock,
+    onStatusChange: newStatus => {
+      if (newStatus === 'too_late') {
+        skipNextScrollReset = true
+        mountDetail(imdb_id)
+      }
+    }
   })
   lifecycle.setStopper(stopper)
 }
 
-function mountDetail(imdb_id) {
-  lifecycle.stop()
-  const movie = state.movies.find(m => m.imdb_id === imdb_id)
-  if (!movie) {
-    app.innerHTML = renderHeader() + '<p class="no-results">Not found.</p>'
-    attachHeaderEvents()
-    return
-  }
-  app.innerHTML = renderHeader() + renderDetail(movie, {
-    now: new Date(), tz: state.tz, lang: state.lang, offsetSec: state.offsetSec
-  })
-  attachHeaderEvents()
-  attachDetailEvents(app, {
-    onOffsetChange: v => { state.offsetSec = v; mountDetail(imdb_id) },
-    onStart: () => router.navigate(`#/film/${imdb_id}/countdown`)
-  })
-}
-
-async function mountCountdown(imdb_id) {
-  lifecycle.stop()
-  const movie = state.movies.find(m => m.imdb_id === imdb_id)
-  if (!movie) {
-    app.innerHTML = renderHeader() + '<p class="no-results">Not found.</p>'
-    attachHeaderEvents()
-    return
-  }
-  const nye = nextNYEMidnight(new Date(), state.tz)
-  const cueSec = parseHMS(movie.cue_timestamp)
-  const pressPlayAt = computePressPlayAt(nye, cueSec, state.offsetSec)
-  const runtimeSec = parseHMS(movie.runtime)
-
-  const status = filmStatus(new Date(), pressPlayAt, runtimeSec)
-
+async function fetchCuesCached(movie) {
+  if (srtCache.has(movie.imdb_id)) return srtCache.get(movie.imdb_id)
   let cues = []
   try {
     const res = await fetch(movie.srt)
     if (res.ok) cues = parseSRT(await res.text())
   } catch { /* srt optional */ }
+  srtCache.set(movie.imdb_id, cues)
+  return cues
+}
+
+async function mountCountdown(imdb_id) {
+  const seq = ++mountSeq
+  lifecycle.stop()
+  scrollToTopIfNavigating()
+  const movie = state.movies.find(m => m.imdb_id === imdb_id)
+  if (!movie) {
+    app.innerHTML = renderPage(`<p class="no-results">${t('common.not_found', {}, state.lang)}</p>`)
+    attachHeaderEvents()
+    lifecycle.setStopper(startHeaderClockOnly())
+    return
+  }
+
+  const cues = await fetchCuesCached(movie)
+  // Bail if the user navigated away or triggered a newer mount while fetching SRT
+  if (seq !== mountSeq) return
+
+  const now = new Date()
+  const nye = nextNYEMidnight(now, state.tz)
+  const cueSec = parseHMS(movie.cue_timestamp)
+  const pressPlayAt = computePressPlayAt(nye, cueSec, state.offsetSec)
+  const runtimeSec = parseHMS(movie.runtime)
+  const status = filmStatus(now, pressPlayAt, runtimeSec)
 
   if (status === 'too_late') {
-    app.innerHTML = renderHeader() + `
-      <div class="countdown">
-        <div class="label">${movie.title}</div>
-        <div class="in">${t('detail.too_late_tonight')}</div>
+    app.innerHTML = renderPage(`
+      <div class="stage-nav">
+        <a class="back" href="#/film/${movie.imdb_id}">${t('common.back_film', {}, state.lang)}</a>
       </div>
-    `
+      <div class="countdown">
+        <div class="countdown-stage">
+          <div class="label">${movie.title}</div>
+          <div class="in">${t('detail.too_late_tonight', {}, state.lang)}</div>
+        </div>
+      </div>
+    `, now)
     attachHeaderEvents()
+    lifecycle.setStopper(startHeaderClockOnly())
     return
   }
 
@@ -181,34 +438,79 @@ async function mountCountdown(imdb_id) {
     return
   }
 
-  app.innerHTML = renderHeader() + renderCountdown(movie, {
-    now: new Date(), pressPlayAt, lang: state.lang, tz: state.tz
-  })
+  app.innerHTML = renderPage(renderCountdown(movie, {
+    now, pressPlayAt, lang: state.lang, tz: state.tz,
+    offsetSec: state.offsetSec, audioCue: state.audioCue
+  }), now)
   attachHeaderEvents()
+  attachCountdownEvents(app, {
+    onOffsetChange: v => {
+      state.offsetSec = v
+      const snap = captureControlFocus()
+      skipNextScrollReset = true
+      mountCountdown(imdb_id).then(() => restoreControlFocus(snap))
+    },
+    onAudioCueChange: enabled => {
+      saveAudioCuePref(enabled)
+      if (enabled) unlockAudio()
+    },
+    onTestAudio: () => {
+      const el = getAudioElement()
+      if (el) {
+        el.muted = false
+        try { el.currentTime = 0 } catch { /* noop */ }
+        el.play().catch(() => {})
+      }
+    }
+  })
 
-  const audioCueEl = state.audioCue ? new Audio('assets/cue.wav') : null
   const stopper = startCountdownLoop(
     app.querySelector('.countdown'),
-    () => ({ now: new Date(), pressPlayAt, movie, lang: state.lang, tz: state.tz }),
+    () => ({
+      now: new Date(), pressPlayAt, movie,
+      lang: state.lang, tz: state.tz, offsetSec: state.offsetSec, audioCue: state.audioCue
+    }),
     () => {
       lifecycle.stop()
+      skipNextScrollReset = true
       mountNowPlaying(movie, pressPlayAt, cues, runtimeSec)
     },
-    { audioElement: audioCueEl }
+    {
+      getAudioElement: () => (state.audioCue ? getAudioElement() : null),
+      onTick: updateHeaderClock
+    }
   )
   lifecycle.setStopper(stopper)
 }
 
 function mountNowPlaying(movie, pressPlayAt, cues, runtimeSec) {
+  mountSeq++
   lifecycle.stop()
-  app.innerHTML = renderHeader() + renderNowPlaying(movie, {
-    now: new Date(), pressPlayAt, cues, drift_ms: 0, lang: state.lang, runtimeSec
-  })
+  scrollToTopIfNavigating()
+  let driftMs = readSessionDrift(movie.imdb_id)
+  const now = new Date()
+  app.innerHTML = renderPage(renderNowPlaying(movie, {
+    now, pressPlayAt, cues, drift_ms: driftMs, lang: state.lang, runtimeSec
+  }), now)
   attachHeaderEvents()
+  attachNowPlayingEvents(app, {
+    onDriftDelta: deltaMs => {
+      driftMs += deltaMs
+      saveSessionDrift(movie.imdb_id, driftMs)
+    },
+    onDriftReset: () => {
+      driftMs = 0
+      saveSessionDrift(movie.imdb_id, 0)
+    }
+  })
   const stopper = startNowPlayingLoop(
     app.querySelector('.nowplaying'),
-    () => ({ now: new Date(), pressPlayAt, cues, drift_ms: 0, movie, lang: state.lang, runtimeSec }),
-    () => { /* climax reached */ }
+    () => ({
+      now: new Date(), pressPlayAt, cues, drift_ms: driftMs,
+      movie, lang: state.lang, runtimeSec
+    }),
+    () => { /* climax reached */ },
+    { onTick: updateHeaderClock }
   )
   lifecycle.setStopper(stopper)
 }
@@ -223,20 +525,23 @@ const router = createRouter([
 })
 
 async function boot() {
-  const stored = window.localStorage.getItem('lang')
-  const initialLang = stored || detectLanguage(navigator.language)
-  setLanguage(initialLang, window.localStorage)
-  state.lang = getLanguage(window.localStorage)
   state.tz = getTimezone(window.localStorage)
+  const stored = readStorage('lang')
+  const initialLang = stored || detectLanguage(navigator.language, state.tz)
+  // Only persist when the user explicitly toggles language; keep auto-detection fresh otherwise
+  setLanguage(initialLang, stored ? window.localStorage : null)
+  state.lang = getLanguage(stored ? window.localStorage : null)
+  syncDocumentMeta()
+  state.audioCue = readAudioCuePref()
 
-  // Festive watcher: initial call + auto-toggle every minute.
-  startFestiveWatcher({ tz: state.tz }, setFestive)
+  restartFestiveWatcher()
 
   try {
     state.movies = await loadMovies()
   } catch (e) {
-    app.innerHTML = renderHeader() + `<p class="no-results">Failed to load catalog: ${e.message}</p>`
+    app.innerHTML = renderPage(`<p class="no-results">${t('common.load_error', { msg: e.message }, state.lang)}</p>`)
     attachHeaderEvents()
+    lifecycle.setStopper(startHeaderClockOnly())
     return
   }
 

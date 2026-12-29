@@ -109,5 +109,9 @@ export function startConfetti(canvas, { win = globalThis.window } = {}) {
   }
   win.requestAnimationFrame(step)
 
-  return () => { stopped = true }
+  return () => {
+    stopped = true
+    win.removeEventListener('resize', resize)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+  }
 }

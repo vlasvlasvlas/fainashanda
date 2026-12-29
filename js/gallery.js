@@ -4,6 +4,10 @@ import {
   formatLocalTime, formatHMS, formatDayHMS
 } from './timezone.js'
 
+const REPO_URL = 'https://github.com/vlasvlasvlas/fainashanda'
+const ADD_MOVIE_ISSUE_URL = `${REPO_URL}/issues/new?template=add-movie.md&labels=add-movie&title=%5BAdd%20Movie%5D%20`
+const WATCH_BASE_URL = 'https://imdbplay.tech/movie/'
+
 const GENRES = [
   'Sci-Fi / Action', 'Fantasy', 'Rom-Com', 'Drama', 'Animation',
   '80s Classic', 'Sports', 'Cult Classic', 'Horror', 'Musical'
@@ -16,6 +20,30 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
+}
+
+function safeHref(url) {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (/^(magnet:|https?:\/\/)/i.test(trimmed)) return trimmed
+  return ''
+}
+
+function firstTorrent(torrent) {
+  if (!torrent) return null
+  const list = Array.isArray(torrent) ? torrent : [torrent]
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue
+    const href = safeHref(item.magnet || item.url)
+    if (href) {
+      return {
+        href,
+        isMagnet: /^magnet:/i.test(href),
+        label: item.label || item.source || ''
+      }
+    }
+  }
+  return null
 }
 
 export function filterMovies(movies, { genre = null, query = '', lang = 'en' } = {}) {
@@ -42,9 +70,16 @@ export function sortMovies(movies, { sort = 'soonest', nye, now, offsetSec = 0 }
   if (sort === 'year') {
     return copy.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
   }
-  const pressOf = m => computePressPlayAt(nye, parseHMS(m.cue_timestamp), offsetSec).getTime()
+  const pressOf = m => (nye ? computePressPlayAt(nye, parseHMS(m.cue_timestamp), offsetSec).getTime() : 0)
+  if (sort === 'imdb') {
+    return copy.sort((a, b) =>
+      (Number(b.imdb_rating) || 0) - (Number(a.imdb_rating) || 0) ||
+      pressOf(a) - pressOf(b) ||
+      a.title.localeCompare(b.title)
+    )
+  }
   const isTooLate = m => {
-    if (!now) return false
+    if (!now || !nye) return false
     return now.getTime() >= pressOf(m) + parseHMS(m.runtime) * 1000
   }
   if (sort === 'latest') {
@@ -55,38 +90,48 @@ export function sortMovies(movies, { sort = 'soonest', nye, now, offsetSec = 0 }
 }
 
 export function cardCountdownState(now, pressPlayAt, runtimeSec, lang) {
-  const rem = Math.floor((pressPlayAt.getTime() - now.getTime()) / 1000)
-  if (rem <= -runtimeSec) {
-    return {
-      status: 'too_late',
-      text: t('card.too_late', {}, lang),
-      label: t('card.too_late', {}, lang),
-      progress: 100
+  const diffMs = pressPlayAt.getTime() - now.getTime()
+  if (diffMs <= 0) {
+    const elapsedMs = -diffMs
+    if (elapsedMs >= runtimeSec * 1000) {
+      return {
+        status: 'too_late',
+        text: t('card.too_late', {}, lang),
+        label: t('card.ended', {}, lang),
+        progress: 0,
+        live: false
+      }
     }
-  }
-  if (rem <= 0) {
-    const elapsedSec = Math.max(0, -rem)
+    const elapsedSec = Math.floor(elapsedMs / 1000)
     const progress = Math.min(100, Math.round((elapsedSec / Math.max(1, runtimeSec)) * 100))
+    if (elapsedSec === 0) {
+      return {
+        status: 'now',
+        text: t('card.now', {}, lang),
+        label: t('card.now_zero', {}, lang),
+        progress: 2,
+        live: true
+      }
+    }
     return {
       status: 'now',
-      text: t('card.now', {}, lang),
-      label: elapsedSec >= 5
-        ? t('card.in_progress', { elapsed: formatHMS(elapsedSec) }, lang)
-        : t('card.now', {}, lang),
-      progress
+      text: formatHMS(elapsedSec),
+      label: t('card.seek_to', {}, lang),
+      progress: Math.max(2, progress),
+      live: true
     }
   }
+  const rem = Math.ceil(diffMs / 1000)
   const isImminent = rem <= 600 // <= 10 minutes
   const status = isImminent ? 'imminent' : (rem < 24 * 3600 ? 'today' : 'upcoming')
   const label = isImminent ? t('card.get_ready', {}, lang) : t('card.starts_in', {}, lang)
   const text = rem >= 2 * 24 * 3600
     ? t('countdown.days', formatDayHMS(rem), lang)
     : formatHMS(rem)
-  // Fill bar rises smoothly over the final 24h leading into T-0
   const progress = rem < 24 * 3600
     ? Math.max(4, Math.min(100, Math.round(((24 * 3600 - rem) / (24 * 3600)) * 100)))
     : 0
-  return { status, text, label, progress }
+  return { status, text, label, progress, live: isImminent }
 }
 
 function renderCard(movie, { tz, lang, pressPlayAt, now }) {
@@ -96,37 +141,46 @@ function renderCard(movie, { tz, lang, pressPlayAt, now }) {
   const cd = cardCountdownState(now, pressPlayAt, runtimeSec, lang)
   const localPlayTime = formatLocalTime(pressPlayAt, tz, lang)
   const sceneShort = movie.scene_short?.[lang] || movie.scene_short?.en || ''
+  const imdbHref = safeHref(movie.imdb_url)
+  const watchHref = safeHref(movie.watch_url || `${WATCH_BASE_URL}${encodeURIComponent(movie.imdb_id)}`)
+  const tor = firstTorrent(movie.torrent)
+  const ratingText = typeof movie.imdb_rating === 'number' ? ` ${movie.imdb_rating.toFixed(1)}` : ''
+
+  const torrentLinkHtml = tor
+    ? `<span class="card-sep" aria-hidden="true">·</span><a class="card-link" href="${escapeHtml(tor.href)}"${tor.isMagnet ? '' : ' target="_blank" rel="noopener"'} title="${escapeHtml(tor.label || t('detail.torrent', {}, lang))}">${escapeHtml(tor.isMagnet ? t('detail.magnet', {}, lang) : t('detail.torrent', {}, lang))}</a>`
+    : ''
 
   return `
-    <a class="card" href="#/film/${escapeHtml(movie.imdb_id)}" data-status="${cd.status}">
-      <div class="poster-wrap">
-        <span class="poster" style="background-image:url('${poster}')" role="img" aria-label="${escapeHtml(movie.title)} poster"></span>
-        <div class="card-top">
-          <span class="card-year">${escapeHtml(movie.year)}</span>
-          <span class="card-play-at" title="${escapeHtml(t('detail.press_play_at', {}, lang))}">
-            <span class="play-tri" aria-hidden="true">▶</span> ${escapeHtml(localPlayTime)}
-          </span>
-        </div>
-        <div class="card-hud">
-          <div class="card-hud-row">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span class="card-status-label">${escapeHtml(cd.label)}</span>
+    <article class="card" data-status="${cd.status}">
+      <a class="card-main" href="#/film/${escapeHtml(movie.imdb_id)}">
+        <div class="poster-wrap">
+          <span class="poster" style="background-image:url('${poster}')" role="img" aria-label="${escapeHtml(t('common.poster', { title: movie.title }, lang))}"></span>
+          <div class="card-top">
+            <span class="card-play-at" title="${escapeHtml(t('card.play_at', {}, lang))}">${escapeHtml(localPlayTime)}</span>
           </div>
-          <span class="card-countdown" data-press-at="${pressIso}" data-runtime="${escapeHtml(movie.runtime)}">${escapeHtml(cd.text)}</span>
-          <div class="card-progress" aria-hidden="true">
-            <div class="card-progress-fill" style="width:${cd.progress}%"></div>
+          <div class="card-hud">
+            <div class="card-hud-row">
+              <span class="live-dot${cd.live ? ' live-dot--on' : ''}" aria-hidden="true"></span>
+              <span class="card-status-label">${escapeHtml(cd.label)}</span>
+            </div>
+            <span class="card-countdown" data-press-at="${pressIso}" data-runtime="${escapeHtml(movie.runtime)}">${escapeHtml(cd.text)}</span>
+            <div class="card-progress${cd.progress > 0 ? ' card-progress--active' : ''}" aria-hidden="true">
+              <div class="card-progress-fill" style="width:${cd.progress}%"></div>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="info">
-        <div class="title">${escapeHtml(movie.title)}</div>
-        <div class="scene-hook">${escapeHtml(sceneShort)}</div>
-        <div class="meta">
-          <span class="meta-genre">${escapeHtml(t('genre.' + movie.genre, {}, lang))}</span>
-          <span class="meta-cue">${escapeHtml(movie.cue_timestamp)}</span>
+        <div class="info">
+          <div class="title">${escapeHtml(movie.title)} <span class="title-year">${escapeHtml(movie.year)}</span></div>
+          <div class="scene-hook">${escapeHtml(sceneShort)}</div>
         </div>
+      </a>
+      <div class="card-foot">
+        ${watchHref ? `<a class="card-link card-link--watch" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch', {}, lang))}</a>` : ''}
+        ${watchHref && imdbHref ? '<span class="card-sep" aria-hidden="true">·</span>' : ''}
+        ${imdbHref ? `<a class="card-link" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">IMDb${escapeHtml(ratingText)} ↗</a>` : ''}
+        ${torrentLinkHtml}
       </div>
-    </a>
+    </article>
   `
 }
 
@@ -146,6 +200,10 @@ export function tickGalleryCountdowns(nodes, now, lang) {
         card.setAttribute('data-status', cd.status)
         const labelEl = card.querySelector('.card-status-label')
         if (labelEl) labelEl.textContent = cd.label
+        const dotEl = card.querySelector('.live-dot')
+        if (dotEl) dotEl.classList.toggle('live-dot--on', cd.live)
+        const progEl = card.querySelector('.card-progress')
+        if (progEl) progEl.classList.toggle('card-progress--active', cd.progress > 0)
         const fillEl = card.querySelector('.card-progress-fill')
         if (fillEl) fillEl.style.width = `${cd.progress}%`
       }
@@ -225,117 +283,127 @@ export function renderGallery(movies, state) {
   const { tz, lang, now, genre, query = '', sort = 'soonest', offsetSec = 0 } = state
   const nye = nextNYEMidnight(now, tz)
 
-  // Hero example: use Endgame if present, else the first film
-  const hero = movies.find(m => m.imdb_id === 'tt4154796') || movies[0]
+  // Hero example: Forrest Gump (Lt. Dan NYE toast) if present, else the first film
+  const hero = movies.find(m => m.imdb_id === 'tt0109830') || movies[0]
   const heroPressPlay = hero ? computePressPlayAt(nye, parseHMS(hero.cue_timestamp), offsetSec) : null
   const heroTime = hero ? formatLocalTime(heroPressPlay, tz, lang) : ''
   const heroLine = hero?.climax_line || ''
 
-  const exampleHtml = hero ? t('gallery.example', {
-    title: `<strong>${escapeHtml(hero.title)}</strong>`,
-    time: `<span class="time">${escapeHtml(heroTime)}</span>`,
-    tz: escapeHtml(tz.replace(/_/g, ' ')),
-    line: `<span class="line">“${escapeHtml(heroLine)}”</span>`
-  }, lang) : ''
-
-  const heroFlowHtml = hero ? `
-    <a class="hero-flow" href="#/film/${escapeHtml(hero.imdb_id)}">
-      <div class="flow-step">
-        <span class="flow-k">${escapeHtml(t('gallery.step_play', {}, lang))}</span>
-        <span class="flow-v flow-v--gold">${escapeHtml(heroTime)}</span>
-      </div>
-      <span class="flow-arrow" aria-hidden="true">→</span>
-      <div class="flow-step">
-        <span class="flow-k">${escapeHtml(t('gallery.step_cue', {}, lang))}</span>
-        <span class="flow-v">${escapeHtml(hero.cue_timestamp)}</span>
-      </div>
-      <span class="flow-arrow" aria-hidden="true">→</span>
-      <div class="flow-step flow-step--climax">
-        <span class="flow-k">${escapeHtml(t('gallery.step_midnight', {}, lang))}</span>
-        <span class="flow-v">“${escapeHtml(heroLine)}”</span>
-      </div>
+  const heroStripHtml = hero ? `
+    <a class="hero-strip" href="#/film/${escapeHtml(hero.imdb_id)}">
+      <span class="hero-strip-film">${escapeHtml(hero.title)}</span>
+      <span class="hero-strip-sep" aria-hidden="true">·</span>
+      <span class="hero-strip-time">${escapeHtml(t('gallery.step_play', {}, lang))} <strong>${escapeHtml(heroTime)}</strong></span>
+      <span class="hero-strip-arrow" aria-hidden="true">→</span>
+      <span class="hero-strip-climax">00:00:00 <em>“${escapeHtml(heroLine)}”</em></span>
     </a>
   ` : ''
 
-  const genreChipsHtml = [
-    `<button class="chip" type="button" data-genre="" aria-pressed="${!genre}">${escapeHtml(t('genre.all', {}, lang))}</button>`,
-    ...GENRES.map(g => `<button class="chip" type="button" data-genre="${escapeHtml(g)}" aria-pressed="${g === genre}">${escapeHtml(t('genre.' + g, {}, lang))}</button>`)
+  const genreOptions = [
+    `<option value=""${!genre ? ' selected' : ''}>${escapeHtml(t('genre.all', {}, lang))}</option>`,
+    ...GENRES.map(g => `<option value="${escapeHtml(g)}"${g === genre ? ' selected' : ''}>${escapeHtml(t('genre.' + g, {}, lang))}</option>`)
   ].join('')
 
   const sortOptions = [
     { v: 'soonest', k: 'gallery.sort_soonest' },
     { v: 'latest', k: 'gallery.sort_latest' },
+    { v: 'imdb', k: 'gallery.sort_imdb' },
     { v: 'title', k: 'gallery.sort_title' },
     { v: 'year', k: 'gallery.sort_year' }
   ].map(o => `<option value="${o.v}"${o.v === sort ? ' selected' : ''}>${escapeHtml(t(o.k, {}, lang))}</option>`).join('')
 
   const { count, html: gridHtml } = renderGalleryCards(movies, state)
-  const countLabel = count === movies.length
-    ? t('gallery.count_all', { total: movies.length }, lang)
-    : t('gallery.count', { shown: count, total: movies.length }, lang)
+  const isFiltered = Boolean(genre || (query && query.trim()))
+  const countLabel = isFiltered ? t('gallery.count', { shown: count, total: movies.length }, lang) : ''
 
   return `
     <section class="gallery">
       <div class="gallery-hero">
-        <div class="hero-copy">
-          <div class="hero-eyebrow">${escapeHtml(t('gallery.eyebrow', {}, lang))}</div>
-          <h1>${escapeHtml(t('gallery.headline', {}, lang))}</h1>
-          <p class="subtitle">${escapeHtml(t('gallery.subtitle', {}, lang))}</p>
-          <p class="example">${exampleHtml}</p>
-        </div>
-        ${heroFlowHtml}
+        <h1>${escapeHtml(t('gallery.headline', {}, lang))}</h1>
+        ${heroStripHtml}
       </div>
 
       <div class="toolbar">
-        <div class="toolbar-top">
-          <div class="search-box">
-            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-            </svg>
-            <input type="search" id="gallery-search" placeholder="${escapeHtml(t('gallery.search_placeholder', {}, lang))}" value="${escapeHtml(query || '')}" aria-label="${escapeHtml(t('gallery.search_placeholder', {}, lang))}">
-            ${query ? `<button class="search-clear" type="button" id="search-clear" aria-label="${escapeHtml(t('gallery.clear_search', {}, lang))}">×</button>` : ''}
-          </div>
-          <div class="toolbar-meta">
-            <span class="results-count" id="results-count">${escapeHtml(countLabel)}</span>
-            <label class="sort-control">
-              <span class="sr-only">${escapeHtml(t('gallery.sort_label', {}, lang))}</span>
-              <select class="select-ui" id="gallery-sort" aria-label="${escapeHtml(t('gallery.sort_label', {}, lang))}">${sortOptions}</select>
-            </label>
-          </div>
+        <div class="search-box">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input type="search" id="gallery-search" placeholder="${escapeHtml(t('gallery.search_placeholder', {}, lang))}" value="${escapeHtml(query || '')}" aria-label="${escapeHtml(t('gallery.search_placeholder', {}, lang))}">
+          ${query ? `<button class="search-clear" type="button" id="search-clear" aria-label="${escapeHtml(t('gallery.clear_search', {}, lang))}">×</button>` : ''}
         </div>
-        <div class="filters" role="group" aria-label="Genres">${genreChipsHtml}</div>
+        <div class="toolbar-controls">
+          <span class="results-count" id="results-count" aria-live="polite">${escapeHtml(countLabel)}</span>
+          <label class="select-wrap">
+            <span class="sr-only">${escapeHtml(t('gallery.genre_label', {}, lang))}</span>
+            <select class="select-ui" id="gallery-genre" aria-label="${escapeHtml(t('gallery.genre_label', {}, lang))}">${genreOptions}</select>
+          </label>
+          <label class="select-wrap">
+            <span class="sr-only">${escapeHtml(t('gallery.sort_label', {}, lang))}</span>
+            <select class="select-ui" id="gallery-sort" aria-label="${escapeHtml(t('gallery.sort_label', {}, lang))}">${sortOptions}</select>
+          </label>
+        </div>
       </div>
 
       <div id="gallery-grid-host">${gridHtml}</div>
+
+      <div class="contribute-strip">
+        <span>${escapeHtml(t('contribute.title', {}, lang))}</span>
+        <a class="contribute-link" href="${ADD_MOVIE_ISSUE_URL}" target="_blank" rel="noopener">${escapeHtml(t('contribute.cta', {}, lang))} ↗</a>
+      </div>
     </section>
   `
 }
 
 export function attachGalleryEvents(root, onChange) {
-  root.querySelectorAll('.chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const g = btn.getAttribute('data-genre')
-      onChange({ genre: g || null })
-    })
-  })
+  let searchTimer = null
+
+  function cancelSearchTimer() {
+    if (searchTimer != null) {
+      clearTimeout(searchTimer)
+      searchTimer = null
+    }
+  }
+
+  const genreSel = root.querySelector('#gallery-genre')
+  if (genreSel) {
+    genreSel.addEventListener('change', e => onChange({ genre: e.target.value || null }))
+  }
   const sortSel = root.querySelector('#gallery-sort')
   if (sortSel) {
     sortSel.addEventListener('change', e => onChange({ sort: e.target.value }))
   }
   const input = root.querySelector('#gallery-search')
   if (input) {
-    let timer
     input.addEventListener('input', () => {
-      clearTimeout(timer)
-      timer = setTimeout(() => onChange({ query: input.value }), 100)
+      cancelSearchTimer()
+      searchTimer = setTimeout(() => {
+        searchTimer = null
+        onChange({ query: input.value })
+      }, 100)
     })
   }
-  const clearBtn = root.querySelector('#search-clear')
-  if (clearBtn) {
-    clearBtn.addEventListener('click', () => onChange({ query: '' }))
+
+  function handleClick(e) {
+    const clearBtn = e.target.closest && e.target.closest('#search-clear')
+    if (clearBtn) {
+      cancelSearchTimer()
+      if (input) { input.value = ''; input.focus() }
+      onChange({ query: '' })
+      return
+    }
+    const resetBtn = e.target.closest && e.target.closest('#reset-filters')
+    if (resetBtn) {
+      cancelSearchTimer()
+      if (input) input.value = ''
+      if (genreSel) genreSel.value = ''
+      onChange({ genre: null, query: '' })
+      if (input) input.focus()
+    }
   }
-  const resetBtn = root.querySelector('#reset-filters')
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => onChange({ genre: null, query: '' }))
+
+  root.addEventListener('click', handleClick)
+  return () => {
+    cancelSearchTimer()
+    root.removeEventListener('click', handleClick)
   }
 }

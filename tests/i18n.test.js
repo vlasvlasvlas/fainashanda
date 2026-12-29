@@ -63,3 +63,21 @@ test('t interpolates {name}', () => {
 test('t unknown key returns the key itself', () => {
   assert.equal(t('this.key.does.not.exist', {}, 'en'), 'this.key.does.not.exist')
 })
+
+test('brand.name switches between Final Countdown (en) and Faina Shanda (es)', () => {
+  assert.equal(t('brand.name', {}, 'en'), 'The Final Countdown')
+  assert.equal(t('brand.name', {}, 'es'), 'The Faina Shanda')
+})
+
+test('detectLanguage selects es for LATAM and Spain timezones even with English browser', () => {
+  assert.equal(detectLanguage('en-US', 'America/Argentina/Buenos_Aires'), 'es')
+  assert.equal(detectLanguage('en-US', 'America/Mexico_City'), 'es')
+  assert.equal(detectLanguage('en-US', 'America/Bogota'), 'es')
+  assert.equal(detectLanguage('en-US', 'Europe/Madrid'), 'es')
+})
+
+test('detectLanguage keeps en for non-Spanish timezones (US, Brazil, UK)', () => {
+  assert.equal(detectLanguage('en-US', 'America/New_York'), 'en')
+  assert.equal(detectLanguage('pt-BR', 'America/Sao_Paulo'), 'en')
+  assert.equal(detectLanguage('en-GB', 'Europe/London'), 'en')
+})

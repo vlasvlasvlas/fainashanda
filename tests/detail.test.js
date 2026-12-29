@@ -72,3 +72,58 @@ test('lang en renders English scene_long', () => {
   })
   assert.ok(html.includes('EN long.'))
 })
+
+test('detail includes live T-0 countdown slot and audio cue toggle', () => {
+  const html = renderDetail(MOVIE, {
+    now: new Date('2026-12-29T13:00:00Z'),
+    tz: 'UTC', lang: 'es', offsetSec: 0, audioCue: true
+  })
+  assert.ok(html.includes('id="detail-live-countdown"'))
+  assert.ok(html.includes('id="detail-audio-cue" checked'))
+})
+
+test('too_late detail suggests still-viable films when movies list is provided', () => {
+  const shortMovie = {
+    ...MOVIE,
+    imdb_id: 'tt0126029',
+    title: 'Shrek',
+    runtime: '01:30:00',
+    cue_timestamp: '00:01:28'
+  }
+  const now = new Date('2027-01-01T04:00:00Z') // past Endgame runtime, Shrek is still in progress
+  const html = renderDetail(MOVIE, {
+    now, tz: 'America/Argentina/Buenos_Aires', lang: 'en', offsetSec: 0,
+    movies: [MOVIE, shortMovie]
+  })
+  assert.ok(html.includes('Still playable tonight'))
+  assert.ok(html.includes('Shrek'))
+})
+
+test('in_progress detail shows live count-up seek HH:MM:SS from 00:00:00', () => {
+  // Press-play in AR is 2027-01-01T00:29:05Z; +14m 22s = 2027-01-01T00:43:27Z
+  const now = new Date('2027-01-01T00:43:27Z')
+  const html = renderDetail(MOVIE, {
+    now, tz: 'America/Argentina/Buenos_Aires', lang: 'es', offsetSec: 0
+  })
+  assert.ok(html.includes('data-status="in_progress"'))
+  assert.ok(html.includes('Ya arrancó · Ponela en'))
+  assert.ok(html.includes('00:14:22'))
+})
+
+test('detail renders torrent/magnet links when provided and ignores unsafe protocols', () => {
+  const withTorrents = {
+    ...MOVIE,
+    torrent: [
+      { magnet: 'magnet:?xt=urn:btih:abcdef123456', label: '1080p BluRay' },
+      { url: 'javascript:alert(1)', label: 'Bad' }
+    ]
+  }
+  const html = renderDetail(withTorrents, {
+    now: new Date('2026-12-29T13:00:00Z'),
+    tz: 'UTC', lang: 'es', offsetSec: 0
+  })
+  assert.ok(html.includes('https://imdbplay.tech/movie/tt4154796'))
+  assert.ok(html.includes('magnet:?xt=urn:btih:abcdef123456'))
+  assert.ok(html.includes('1080p BluRay'))
+  assert.ok(!html.includes('javascript:'))
+})

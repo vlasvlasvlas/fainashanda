@@ -137,14 +137,28 @@ export function detectTimezone() {
   }
 }
 
+function isValidTimezone(tz) {
+  if (typeof tz !== 'string' || !tz) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function getTimezone(storage) {
   if (storage) {
-    const v = storage.getItem(TZ_STORAGE_KEY)
-    if (v) return v
+    try {
+      const v = storage.getItem(TZ_STORAGE_KEY)
+      if (isValidTimezone(v)) return v
+    } catch { /* noop */ }
   }
   return detectTimezone()
 }
 
 export function setTimezone(tz, storage) {
-  if (storage) storage.setItem(TZ_STORAGE_KEY, tz)
+  if (storage) {
+    try { storage.setItem(TZ_STORAGE_KEY, tz) } catch { /* noop */ }
+  }
 }
