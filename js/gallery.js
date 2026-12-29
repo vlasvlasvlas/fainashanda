@@ -135,9 +135,19 @@ function renderCard(movie, { tz, lang, pressPlayAt, now, sources = [] }) {
   const localPlayTime = formatLocalTime(pressPlayAt, tz, lang)
   const sceneShort = movie.scene_short?.[lang] || movie.scene_short?.en || ''
   const imdbHref = safeHref(movie.imdb_url)
-  const primaryWatch = resolveWatchLinks(movie, sources, lang)[0] || null
+  const watchLinks = resolveWatchLinks(movie, sources, lang)
   const tor = firstTorrent(movie.torrent)
   const ratingText = typeof movie.imdb_rating === 'number' ? ` ${movie.imdb_rating.toFixed(1)}` : ''
+
+  let watchButtonsHtml = ''
+  if (watchLinks.length === 1) {
+    const w = watchLinks[0]
+    watchButtonsHtml = `<a class="card-watch-btn" href="${escapeHtml(w.href)}"${w.isMagnet ? '' : ' target="_blank" rel="noopener"'} title="${escapeHtml(w.label)}"><span class="watch-tri" aria-hidden="true">▶</span> ${escapeHtml(t('detail.watch', {}, lang))}</a>`
+  } else if (watchLinks.length > 1) {
+    watchButtonsHtml = `<div class="card-watch-group">${watchLinks.map((w, i) =>
+      `<a class="card-watch-btn${i === 0 ? '' : ' card-watch-btn--alt'}" href="${escapeHtml(w.href)}"${w.isMagnet ? '' : ' target="_blank" rel="noopener"'} title="${escapeHtml(w.label)}" aria-label="${escapeHtml(w.label)}"><span class="watch-tri" aria-hidden="true">▶</span> ${i + 1}</a>`
+    ).join('')}</div>`
+  }
 
   const torrentLinkHtml = tor
     ? `<span class="card-sep" aria-hidden="true">·</span><a class="card-link" href="${escapeHtml(tor.href)}"${tor.isMagnet ? '' : ' target="_blank" rel="noopener"'} title="${escapeHtml(tor.label || t('detail.torrent', {}, lang))}">${escapeHtml(tor.isMagnet ? t('detail.magnet', {}, lang) : t('detail.torrent', {}, lang))}</a>`
@@ -168,7 +178,7 @@ function renderCard(movie, { tz, lang, pressPlayAt, now, sources = [] }) {
         </div>
       </a>
       <div class="card-foot">
-        ${primaryWatch ? `<a class="card-watch-btn" href="${escapeHtml(primaryWatch.href)}"${primaryWatch.isMagnet ? '' : ' target="_blank" rel="noopener"'} title="${escapeHtml(primaryWatch.label)}"><span class="watch-tri" aria-hidden="true">▶</span> ${escapeHtml(t('detail.watch', {}, lang))}</a>` : ''}
+        ${watchButtonsHtml}
         <div class="card-meta-links">
           ${imdbHref ? `<a class="card-link" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">IMDb${escapeHtml(ratingText)} ↗</a>` : ''}
           ${torrentLinkHtml}

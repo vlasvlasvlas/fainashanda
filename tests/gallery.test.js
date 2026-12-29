@@ -274,9 +274,12 @@ test('renderGallery includes GitHub Add Movie issue link', async () => {
   assert.ok(html.includes('https://github.com/vlasvlasvlas/fainashanda/issues/new?template=add-movie.md'))
 })
 
-test('renderGallery cards include IMDb link, watch link from sources, and Magnet link when torrent is populated', async () => {
+test('renderGallery cards include IMDb link, watch links [▶ 1][▶ 2] from sources, and Magnet link when torrent is populated', async () => {
   const movies = await loadMovies()
-  const sources = [{ id: 'opt1', label: 'Option 1', url_template: 'https://example.com/movie/{imdb_id}' }]
+  const sources = [
+    { id: 'opt1', label: 'Option 1', url_template: 'https://example.com/movie/{imdb_id}' },
+    { id: 'opt2', label: 'Option 2', url_template: 'https://backup.example/movie/{imdb_id}' }
+  ]
   const withTorrent = movies.map((m, i) =>
     i === 0 ? { ...m, torrent: { magnet: 'magnet:?xt=urn:btih:0123456789abcdef', label: '1080p' } } : m
   )
@@ -286,5 +289,7 @@ test('renderGallery cards include IMDb link, watch link from sources, and Magnet
   })
   assert.ok(html.includes('https://www.imdb.com/title/tt4154796/'))
   assert.ok(html.includes('https://example.com/movie/tt0167261'))
+  assert.ok(html.includes('https://backup.example/movie/tt0167261'))
+  assert.ok(html.includes('card-watch-btn--alt'))
   assert.ok(html.includes('magnet:?xt=urn:btih:0123456789abcdef'))
 })
