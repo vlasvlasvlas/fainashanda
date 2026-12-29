@@ -1,0 +1,90 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { filterMovies, renderGallery } from '../js/gallery.js'
+
+async function loadMovies() {
+  const text = await readFile(new URL('../data/movies.json', import.meta.url), 'utf8')
+  return JSON.parse(text)
+}
+
+test('filterMovies no filters returns all 22', async () => {
+  const movies = await loadMovies()
+  assert.equal(filterMovies(movies, { genre: null, query: '', lang: 'en' }).length, 22)
+})
+
+test('filterMovies by genre Fantasy returns 3 films', async () => {
+  const movies = await loadMovies()
+  const r = filterMovies(movies, { genre: 'Fantasy', query: '', lang: 'en' })
+  assert.equal(r.length, 3)
+  for (const m of r) assert.equal(m.genre, 'Fantasy')
+})
+
+test('filterMovies by query "stark" matches Endgame via climax_line', async () => {
+  const movies = await loadMovies()
+  const r = filterMovies(movies, { genre: null, query: 'stark', lang: 'en' })
+  assert.ok(r.some(m => m.imdb_id === 'tt4154796'))
+})
+
+test('filterMovies by year "1985" matches Back to the Future', async () => {
+  const movies = await loadMovies()
+  const r = filterMovies(movies, { genre: null, query: '1985', lang: 'en' })
+  assert.ok(r.some(m => m.imdb_id === 'tt0088763'))
+})
+
+test('filterMovies combined Animation + spider returns Spider-Verse only', async () => {
+  const movies = await loadMovies()
+  const r = filterMovies(movies, { genre: 'Animation', query: 'spider', lang: 'en' })
+  assert.equal(r.length, 1)
+  assert.equal(r[0].imdb_id, 'tt4633694')
+})
+
+test('filterMovies query case-insensitive', async () => {
+  const movies = await loadMovies()
+  const r = filterMovies(movies, { genre: null, query: 'ROCKY', lang: 'en' })
+  assert.ok(r.some(m => m.imdb_id === 'tt0075148'))
+})
+
+test('filterMovies query matches Spanish scene_long when lang is es', async () => {
+  const movies = await loadMovies()
+  const r = filterMovies(movies, { genre: null, query: 'chasquea', lang: 'es' })
+  assert.ok(r.length >= 1) // Endgame or Infinity War
+})
+
+test('renderGallery output contains a card per filtered movie', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'America/Argentina/Buenos_Aires', lang: 'en',
+    now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  const matches = html.match(/class="card"/g) || []
+  assert.equal(matches.length, 22)
+})
+
+test('renderGallery hero example contains a time string and Endgame title', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'America/Argentina/Buenos_Aires', lang: 'en',
+    now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  assert.ok(html.includes('Avengers: Endgame'), 'hero should mention Endgame')
+  assert.ok(/\d{1,2}:\d{2}:\d{2}/.test(html), 'hero should include a time')
+})
+
+test('renderGallery cards link to /film/:id', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'UTC', lang: 'en',
+    now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  assert.ok(html.includes('href="#/film/tt4154796"'))
+})
+
+test('renderGallery shows no-results message when query matches nothing', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'UTC', lang: 'en',
+    now: new Date('2026-06-15T12:00:00Z'), genre: null, query: 'zzzzznothing', offsetSec: 0
+  })
+  assert.ok(!html.includes('class="card"'))
+})
