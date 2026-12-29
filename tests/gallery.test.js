@@ -80,6 +80,32 @@ test('renderGallery cards link to /film/:id', async () => {
   assert.ok(html.includes('href="#/film/tt4154796"'))
 })
 
+test('renderGallery escapes values interpolated into hero example', async () => {
+  const movies = [{
+    imdb_id: 'tt4154796',
+    title: 'Avengers & <script>Endgame</script>',
+    year: 2019,
+    genre: 'Sci-Fi / Action',
+    cut: 'X',
+    runtime: '03:01:00',
+    cue_timestamp: '02:30:55',
+    scene_short: { en: 'a', es: 'a' },
+    scene_long: { en: 'b', es: 'b' },
+    climax_line: 'Tom & Jerry',
+    poster: 'posters/tt4154796.svg',
+    srt: 'srt/tt4154796.srt',
+    imdb_url: 'https://www.imdb.com/title/tt4154796/',
+    letterboxd_url: 'https://letterboxd.com/film/avengers-endgame/',
+    torrent: null
+  }]
+  const html = renderGallery(movies, {
+    tz: 'UTC', lang: 'en', now: new Date('2026-06-15T00:00:00Z'),
+    genre: null, query: '', offsetSec: 0
+  })
+  assert.ok(!html.includes('<script>'), 'raw <script> leaked into HTML')
+  assert.ok(html.includes('&amp;'), 'expected escaped & in hero')
+})
+
 test('renderGallery shows no-results message when query matches nothing', async () => {
   const movies = await loadMovies()
   const html = renderGallery(movies, {

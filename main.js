@@ -1,18 +1,19 @@
 import { loadMovies } from './js/data.js'
 import { detectLanguage, getLanguage, setLanguage, t } from './js/i18n/index.js'
 import {
-  getTimezone, setTimezone, listTimezones, detectTimezone,
-  parseHMS, nextNYEMidnight, computePressPlayAt, filmStatus, formatLocalTime, formatHMS
+  getTimezone, setTimezone, listTimezones,
+  parseHMS, nextNYEMidnight, computePressPlayAt, filmStatus
 } from './js/timezone.js'
 import { createRouter } from './js/router.js'
-import { parseSRT, findActive } from './js/srt.js'
-import { renderGallery, attachGalleryEvents, filterMovies } from './js/gallery.js'
+import { parseSRT } from './js/srt.js'
+import { createLifecycle } from './js/lifecycle.js'
+import { renderGallery, attachGalleryEvents } from './js/gallery.js'
 import { renderDetail, attachDetailEvents } from './js/detail.js'
 import {
   renderCountdown, startCountdownLoop,
   renderNowPlaying, startNowPlayingLoop
 } from './js/countdown.js'
-import { isFestiveWindow, applyTheme, startConfetti } from './js/theme.js'
+import { isFestiveWindow, applyTheme, startConfetti, startFestiveWatcher } from './js/theme.js'
 
 const app = document.getElementById('app')
 const confettiCanvas = document.getElementById('confetti')
@@ -27,7 +28,18 @@ const state = {
   audioCue: false
 }
 
-let stopLoop = null
+const lifecycle = createLifecycle()
+let stopConfetti = null
+
+function setFestive(festive) {
+  applyTheme(festive)
+  if (festive && !stopConfetti) {
+    stopConfetti = startConfetti(confettiCanvas)
+  } else if (!festive && stopConfetti) {
+    stopConfetti()
+    stopConfetti = null
+  }
+}
 
 function renderHeader() {
   const festive = isFestiveWindow(new Date(), state.tz)
@@ -63,22 +75,39 @@ function attachHeaderEvents() {
     tzSel.addEventListener('change', e => {
       state.tz = e.target.value
       setTimezone(state.tz, window.localStorage)
-      applyTheme(isFestiveWindow(new Date(), state.tz))
+      setFestive(isFestiveWindow(new Date(), state.tz))
       rerender()
     })
   }
 }
 
-function stopCurrentLoop() {
-  if (stopLoop) { stopLoop(); stopLoop = null }
-}
-
 function rerender() {
-  stopCurrentLoop()
   router.navigate(window.location.hash || '#/')
 }
 
+// Preserve focus + caret on the gallery search input across rerenders.
+function captureFocus() {
+  const active = document.activeElement
+  if (!active || !active.id) return null
+  const sel = typeof active.selectionStart === 'number'
+    ? { start: active.selectionStart, end: active.selectionEnd }
+    : null
+  return { id: active.id, sel }
+}
+
+function restoreFocus(snapshot) {
+  if (!snapshot) return
+  const el = document.getElementById(snapshot.id)
+  if (!el) return
+  el.focus()
+  if (snapshot.sel && typeof el.setSelectionRange === 'function') {
+    try { el.setSelectionRange(snapshot.sel.start, snapshot.sel.end) } catch { /* noop */ }
+  }
+}
+
 function mountGallery() {
+  lifecycle.stop()
+  const snapshot = captureFocus()
   const html = renderHeader() + renderGallery(state.movies, {
     tz: state.tz, lang: state.lang, now: new Date(),
     genre: state.genre, query: state.query, offsetSec: state.offsetSec
@@ -89,15 +118,20 @@ function mountGallery() {
     Object.assign(state, newState)
     mountGallery()
   })
+  restoreFocus(snapshot)
 }
 
 function mountDetail(imdb_id) {
+  lifecycle.stop()
   const movie = state.movies.find(m => m.imdb_id === imdb_id)
-  if (!movie) { app.innerHTML = renderHeader() + '<p class="no-results">Not found.</p>'; attachHeaderEvents(); return }
-  const html = renderHeader() + renderDetail(movie, {
+  if (!movie) {
+    app.innerHTML = renderHeader() + '<p class="no-results">Not found.</p>'
+    attachHeaderEvents()
+    return
+  }
+  app.innerHTML = renderHeader() + renderDetail(movie, {
     now: new Date(), tz: state.tz, lang: state.lang, offsetSec: state.offsetSec
   })
-  app.innerHTML = html
   attachHeaderEvents()
   attachDetailEvents(app, {
     onOffsetChange: v => { state.offsetSec = v; mountDetail(imdb_id) },
@@ -106,8 +140,13 @@ function mountDetail(imdb_id) {
 }
 
 async function mountCountdown(imdb_id) {
+  lifecycle.stop()
   const movie = state.movies.find(m => m.imdb_id === imdb_id)
-  if (!movie) { app.innerHTML = renderHeader() + '<p class="no-results">Not found.</p>'; attachHeaderEvents(); return }
+  if (!movie) {
+    app.innerHTML = renderHeader() + '<p class="no-results">Not found.</p>'
+    attachHeaderEvents()
+    return
+  }
   const nye = nextNYEMidnight(new Date(), state.tz)
   const cueSec = parseHMS(movie.cue_timestamp)
   const pressPlayAt = computePressPlayAt(nye, cueSec, state.offsetSec)
@@ -115,12 +154,11 @@ async function mountCountdown(imdb_id) {
 
   const status = filmStatus(new Date(), pressPlayAt, runtimeSec)
 
-  // Fetch SRT once; swallow failures (file missing = graceful empty karaoke).
   let cues = []
   try {
     const res = await fetch(movie.srt)
     if (res.ok) cues = parseSRT(await res.text())
-  } catch { /* noop */ }
+  } catch { /* srt optional */ }
 
   if (status === 'too_late') {
     app.innerHTML = renderHeader() + `
@@ -138,31 +176,36 @@ async function mountCountdown(imdb_id) {
     return
   }
 
-  // Phase 1 countdown
   app.innerHTML = renderHeader() + renderCountdown(movie, {
     now: new Date(), pressPlayAt, lang: state.lang, tz: state.tz
   })
   attachHeaderEvents()
 
   const audioCueEl = state.audioCue ? new Audio('assets/cue.wav') : null
-  stopLoop = startCountdownLoop(
+  const stopper = startCountdownLoop(
     app.querySelector('.countdown'),
     () => ({ now: new Date(), pressPlayAt, movie, lang: state.lang, tz: state.tz }),
-    () => { stopCurrentLoop(); mountNowPlaying(movie, pressPlayAt, cues, runtimeSec) },
+    () => {
+      lifecycle.stop()
+      mountNowPlaying(movie, pressPlayAt, cues, runtimeSec)
+    },
     { audioElement: audioCueEl }
   )
+  lifecycle.setStopper(stopper)
 }
 
 function mountNowPlaying(movie, pressPlayAt, cues, runtimeSec) {
+  lifecycle.stop()
   app.innerHTML = renderHeader() + renderNowPlaying(movie, {
     now: new Date(), pressPlayAt, cues, drift_ms: 0, lang: state.lang, runtimeSec
   })
   attachHeaderEvents()
-  stopLoop = startNowPlayingLoop(
+  const stopper = startNowPlayingLoop(
     app.querySelector('.nowplaying'),
     () => ({ now: new Date(), pressPlayAt, cues, drift_ms: 0, movie, lang: state.lang, runtimeSec }),
     () => { /* climax reached */ }
   )
+  lifecycle.setStopper(stopper)
 }
 
 const router = createRouter([
@@ -175,21 +218,20 @@ const router = createRouter([
 })
 
 async function boot() {
-  // Language detection + storage
   const stored = window.localStorage.getItem('lang')
   const initialLang = stored || detectLanguage(navigator.language)
   setLanguage(initialLang, window.localStorage)
   state.lang = getLanguage(window.localStorage)
-
   state.tz = getTimezone(window.localStorage)
 
-  applyTheme(isFestiveWindow(new Date(), state.tz))
-  startConfetti(confettiCanvas)
+  // Festive watcher: initial call + auto-toggle every minute.
+  startFestiveWatcher({ tz: state.tz }, setFestive)
 
   try {
     state.movies = await loadMovies()
   } catch (e) {
-    app.innerHTML = `<p class="no-results">Failed to load catalog: ${e.message}</p>`
+    app.innerHTML = renderHeader() + `<p class="no-results">Failed to load catalog: ${e.message}</p>`
+    attachHeaderEvents()
     return
   }
 

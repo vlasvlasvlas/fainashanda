@@ -56,10 +56,10 @@ export function renderGallery(movies, state) {
   const heroLine = hero?.climax_line || ''
 
   const exampleHtml = hero ? t('gallery.example', {
-    title: hero.title,
-    time: heroTime,
-    tz,
-    line: heroLine
+    title: escapeHtml(hero.title),
+    time: escapeHtml(heroTime),
+    tz: escapeHtml(tz),
+    line: escapeHtml(heroLine)
   }, lang) : ''
 
   const genreChipsHtml = [

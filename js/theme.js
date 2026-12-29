@@ -22,6 +22,39 @@ export function applyTheme(festive, doc = globalThis.document) {
 }
 
 /**
+ * Watches the festive-window boundary. Invokes onToggle(festive) at startup
+ * and again each time the state flips. Returns a stop function.
+ *
+ * `schedule(cb, ms)` defaults to setTimeout; `clear(id)` to clearTimeout.
+ */
+export function startFestiveWatcher(
+  { tz, getNow = () => new Date(), intervalMs = 60_000, schedule, clear } = {},
+  onToggle
+) {
+  const sched = schedule || ((cb, ms) => setTimeout(cb, ms))
+  const clr = clear || clearTimeout
+  let stopped = false
+  let last = null
+  let timer = null
+
+  function tick() {
+    if (stopped) return
+    const cur = isFestiveWindow(getNow(), tz)
+    if (cur !== last) {
+      last = cur
+      try { onToggle(cur) } catch { /* noop */ }
+    }
+    timer = sched(tick, intervalMs)
+  }
+
+  tick()
+  return function stop() {
+    stopped = true
+    if (timer != null) clr(timer)
+  }
+}
+
+/**
  * Low-density confetti canvas. No-op when prefers-reduced-motion.
  * Returns a stop function.
  */

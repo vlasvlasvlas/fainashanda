@@ -11,14 +11,24 @@ export function createRouter(routes, { win = globalThis.window, onNotFound } = {
     if (onNotFound) onNotFound(h)
   }
 
+  // Suppress the hashchange that `navigate` itself triggers, so the handler
+  // runs exactly once per call.
+  let suppressNextHashChange = false
   if (win && typeof win.addEventListener === 'function') {
-    win.addEventListener('hashchange', () => resolve(win.location.hash))
+    win.addEventListener('hashchange', () => {
+      if (suppressNextHashChange) { suppressNextHashChange = false; return }
+      resolve(win.location.hash)
+    })
   }
 
   return {
     start() { resolve(win && win.location ? win.location.hash : '#/') },
     navigate(hash) {
-      if (win && win.location) win.location.hash = hash
+      const prev = win && win.location ? win.location.hash : null
+      if (win && win.location && prev !== hash) {
+        suppressNextHashChange = true
+        win.location.hash = hash
+      }
       resolve(hash)
     }
   }

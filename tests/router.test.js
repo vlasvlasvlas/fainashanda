@@ -11,6 +11,43 @@ function mockWindow() {
   }
 }
 
+// Window whose location.hash setter auto-fires hashchange, like real browsers.
+function liveMockWindow() {
+  const listeners = {}
+  const loc = { _hash: '' }
+  Object.defineProperty(loc, 'hash', {
+    get() { return this._hash },
+    set(v) {
+      const changed = this._hash !== v
+      this._hash = v
+      if (changed && listeners.hashchange) listeners.hashchange()
+    }
+  })
+  return { location: loc, addEventListener: (ev, cb) => { listeners[ev] = cb } }
+}
+
+test('navigate does NOT double-mount when hashchange fires (regression)', () => {
+  const w = liveMockWindow()
+  const calls = []
+  const router = createRouter([
+    { pattern: /^#\/?$/, handler: () => calls.push('gallery') },
+    { pattern: /^#\/film\/([^/]+)$/, handler: ([id]) => calls.push(`detail:${id}`) }
+  ], { win: w })
+  router.navigate('#/film/tt1')
+  assert.deepEqual(calls, ['detail:tt1'], `got ${calls.length} calls: ${calls}`)
+})
+
+test('navigate to same hash still mounts once (no hashchange fires)', () => {
+  const w = liveMockWindow()
+  w.location.hash = '#/'
+  const calls = []
+  const router = createRouter([
+    { pattern: /^#\/?$/, handler: () => calls.push('gallery') }
+  ], { win: w })
+  router.navigate('#/')
+  assert.deepEqual(calls, ['gallery'])
+})
+
 test('navigate to #/ triggers gallery handler', () => {
   const w = mockWindow()
   const calls = []

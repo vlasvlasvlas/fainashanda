@@ -46,3 +46,35 @@ test('applyTheme false removes festive', () => {
   applyTheme(false, doc)
   assert.equal(doc.body.getAttribute('data-festive'), 'false')
 })
+
+import { startFestiveWatcher } from '../js/theme.js'
+
+test('startFestiveWatcher calls onToggle only when festive state changes', () => {
+  // Start pre-festive, then flip across Dec 31 00:00 local.
+  const clockVals = [
+    new Date('2026-12-30T22:00:00Z'), // 19:00 BA Dec 30 → not festive
+    new Date('2026-12-30T23:00:00Z'), // 20:00 BA Dec 30 → not festive
+    new Date('2026-12-31T04:00:00Z'), // 01:00 BA Dec 31 → festive
+    new Date('2026-12-31T06:00:00Z'), // 03:00 BA Dec 31 → festive (no re-call)
+    new Date('2027-01-02T04:00:00Z')  // 01:00 BA Jan 2 → not festive
+  ]
+  let idx = 0
+  const toggles = []
+  let scheduled = null
+  const sched = cb => { scheduled = cb; return 1 }
+  const stop = startFestiveWatcher({
+    tz: 'America/Argentina/Buenos_Aires',
+    getNow: () => clockVals[Math.min(idx++, clockVals.length - 1)],
+    schedule: sched,
+    clear: () => {}
+  }, festive => toggles.push(festive))
+  // Fire the follow-up ticks, one per remaining clockVal.
+  for (let i = 1; i < clockVals.length; i++) {
+    const cb = scheduled
+    scheduled = null
+    if (cb) cb()
+  }
+  stop()
+  // Initial state + 2 transitions = 3 calls: [false, true, false]
+  assert.deepEqual(toggles, [false, true, false], JSON.stringify(toggles))
+})
