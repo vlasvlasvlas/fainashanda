@@ -81,11 +81,37 @@ Know another film whose iconic scene lands at `00:00:00`?
 
 👉 **[Open an Add Movie issue on GitHub](https://github.com/vlasvlasvlas/fainashanda/issues/new?template=add-movie.md&labels=add-movie&title=%5BAdd%20Movie%5D%20)**
 
+### Configuring Watch Sources (`data/sources.json`)
+
+The watch button URLs are configured as an array in [`data/sources.json`](data/sources.json) — no JS edits needed. Supported placeholders: `{imdb_id}`, `{title}`, `{year}`:
+
+```json
+[
+  {
+    "id": "justwatch",
+    "label": { "en": "Where to watch", "es": "Dónde ver" },
+    "url_template": {
+      "en": "https://www.justwatch.com/us/search?q={title}",
+      "es": "https://www.justwatch.com/ar/buscar?q={title}"
+    }
+  },
+  {
+    "id": "option-2",
+    "label": "Option 2",
+    "url_template": "https://example.com/movie/{imdb_id}"
+  }
+]
+```
+
+- Gallery cards always link `▶ Ver` / `▶ Watch` to the **first** enabled source in the array.
+- Film detail and Now Playing automatically expose all additional sources if you add more than one entry.
+- Set `"enabled": false` on any entry to temporarily disable it without deleting it.
+
 ### Optional per-film links in `data/movies.json`
 
-Each entry in `data/movies.json` supports:
+Each entry in `data/movies.json` also supports:
 
-- `"watch_url"` *(optional)* — overrides the default watch link (`https://imdbplay.tech/movie/<imdb_id>`).
+- `"watch_url"` *(optional)* — per-film override prepended ahead of `data/sources.json`.
 - `"torrent"` *(optional, `null` by default)* — object or array of objects to surface Magnet/Torrent links on cards and detail pages:
 
 ```json

@@ -47,3 +47,14 @@ export async function loadMovies(baseURL = '') {
   if (!res.ok) throw new Error(`Failed to load movies: ${res.status}`)
   return res.json()
 }
+
+export async function loadSources(baseURL = '') {
+  try {
+    const res = await fetch(`${baseURL}data/sources.json`)
+    if (!res.ok) return []
+    const data = await res.json()
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}

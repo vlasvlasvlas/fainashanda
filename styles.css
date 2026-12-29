@@ -673,6 +673,43 @@ select.tz-select {
   font-size: 0.62rem;
 }
 
+.watch-menu {
+  position: relative;
+}
+.watch-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+.watch-menu summary::-webkit-details-marker { display: none; }
+.watch-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 190px;
+  padding: 0.35rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lift);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  z-index: 40;
+}
+.watch-menu-item {
+  display: block;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--fg);
+  white-space: nowrap;
+  transition: background-color 120ms ease;
+}
+.watch-menu-item:hover {
+  background: var(--surface-3);
+  color: var(--gold-bright);
+}
+
 .card-meta-links {
   display: inline-flex;
   align-items: center;

@@ -3,10 +3,10 @@ import {
   parseHMS, nextNYEMidnight, computePressPlayAt,
   formatLocalTime, formatHMS, formatDayHMS
 } from './timezone.js'
+import { safeHref, resolveWatchLinks } from './sources.js'
 
 const REPO_URL = 'https://github.com/vlasvlasvlas/fainashanda'
 const ADD_MOVIE_ISSUE_URL = `${REPO_URL}/issues/new?template=add-movie.md&labels=add-movie&title=%5BAdd%20Movie%5D%20`
-const WATCH_BASE_URL = 'https://imdbplay.tech/movie/'
 
 const GENRES = [
   'Sci-Fi / Action', 'Fantasy', 'Rom-Com', 'Drama', 'Animation',
@@ -20,13 +20,6 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
-}
-
-function safeHref(url) {
-  if (typeof url !== 'string') return ''
-  const trimmed = url.trim()
-  if (/^(magnet:|https?:\/\/)/i.test(trimmed)) return trimmed
-  return ''
 }
 
 function firstTorrent(torrent) {
@@ -134,7 +127,7 @@ export function cardCountdownState(now, pressPlayAt, runtimeSec, lang) {
   return { status, text, label, progress, live: isImminent }
 }
 
-function renderCard(movie, { tz, lang, pressPlayAt, now }) {
+function renderCard(movie, { tz, lang, pressPlayAt, now, sources = [] }) {
   const poster = escapeHtml(movie.poster)
   const pressIso = pressPlayAt.toISOString()
   const runtimeSec = parseHMS(movie.runtime)
@@ -142,7 +135,7 @@ function renderCard(movie, { tz, lang, pressPlayAt, now }) {
   const localPlayTime = formatLocalTime(pressPlayAt, tz, lang)
   const sceneShort = movie.scene_short?.[lang] || movie.scene_short?.en || ''
   const imdbHref = safeHref(movie.imdb_url)
-  const watchHref = safeHref(movie.watch_url || `${WATCH_BASE_URL}${encodeURIComponent(movie.imdb_id)}`)
+  const primaryWatch = resolveWatchLinks(movie, sources, lang)[0] || null
   const tor = firstTorrent(movie.torrent)
   const ratingText = typeof movie.imdb_rating === 'number' ? ` ${movie.imdb_rating.toFixed(1)}` : ''
 
@@ -175,7 +168,7 @@ function renderCard(movie, { tz, lang, pressPlayAt, now }) {
         </div>
       </a>
       <div class="card-foot">
-        ${watchHref ? `<a class="card-watch-btn" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener"><span class="watch-tri" aria-hidden="true">▶</span> ${escapeHtml(t('detail.watch', {}, lang))}</a>` : ''}
+        ${primaryWatch ? `<a class="card-watch-btn" href="${escapeHtml(primaryWatch.href)}"${primaryWatch.isMagnet ? '' : ' target="_blank" rel="noopener"'} title="${escapeHtml(primaryWatch.label)}"><span class="watch-tri" aria-hidden="true">▶</span> ${escapeHtml(t('detail.watch', {}, lang))}</a>` : ''}
         <div class="card-meta-links">
           ${imdbHref ? `<a class="card-link" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">IMDb${escapeHtml(ratingText)} ↗</a>` : ''}
           ${torrentLinkHtml}
@@ -252,7 +245,7 @@ export function startGalleryCountdownLoop(root, { getNow = () => new Date(), get
 }
 
 export function renderGalleryCards(movies, state) {
-  const { tz, lang, now, genre, query, sort = 'soonest', offsetSec = 0 } = state
+  const { tz, lang, now, genre, query, sort = 'soonest', offsetSec = 0, sources = [] } = state
   const nye = nextNYEMidnight(now, tz)
   const filtered = filterMovies(movies, { genre, query, lang })
   const ordered = sortMovies(filtered, { sort, nye, now, offsetSec })
@@ -271,7 +264,7 @@ export function renderGalleryCards(movies, state) {
 
   const cards = ordered.map(m => {
     const pressAt = computePressPlayAt(nye, parseHMS(m.cue_timestamp), offsetSec)
-    return renderCard(m, { tz, lang, pressPlayAt: pressAt, now })
+    return renderCard(m, { tz, lang, pressPlayAt: pressAt, now, sources })
   }).join('')
 
   return {

@@ -1,4 +1,4 @@
-import { loadMovies } from './js/data.js'
+import { loadMovies, loadSources } from './js/data.js'
 import { detectLanguage, getLanguage, setLanguage, t } from './js/i18n/index.js'
 import {
   getTimezone, setTimezone, listTimezones,
@@ -27,6 +27,7 @@ const confettiCanvas = document.getElementById('confetti')
 
 const state = {
   movies: [],
+  sources: [],
   lang: 'en',
   tz: 'UTC',
   genre: null,
@@ -282,7 +283,8 @@ function updateGalleryGridInPlace() {
   const now = new Date()
   const { count, html } = renderGalleryCards(state.movies, {
     tz: state.tz, lang: state.lang, now,
-    genre: state.genre, query: state.query, sort: state.sort, offsetSec: state.offsetSec
+    genre: state.genre, query: state.query, sort: state.sort, offsetSec: state.offsetSec,
+    sources: state.sources
   })
   host.innerHTML = html
 
@@ -316,7 +318,8 @@ function mountGallery() {
   const now = new Date()
   app.innerHTML = renderPage(renderGallery(state.movies, {
     tz: state.tz, lang: state.lang, now,
-    genre: state.genre, query: state.query, sort: state.sort, offsetSec: state.offsetSec
+    genre: state.genre, query: state.query, sort: state.sort, offsetSec: state.offsetSec,
+    sources: state.sources
   }), now)
   attachHeaderEvents()
   const detachEvents = attachGalleryEvents(app, patch => {
@@ -348,7 +351,7 @@ function mountDetail(imdb_id) {
   const now = new Date()
   app.innerHTML = renderPage(renderDetail(movie, {
     now, tz: state.tz, lang: state.lang,
-    offsetSec: state.offsetSec, audioCue: state.audioCue, movies: state.movies
+    offsetSec: state.offsetSec, audioCue: state.audioCue, movies: state.movies, sources: state.sources
   }), now)
   attachHeaderEvents()
   attachDetailEvents(app, {
@@ -490,7 +493,7 @@ function mountNowPlaying(movie, pressPlayAt, cues, runtimeSec) {
   let driftMs = readSessionDrift(movie.imdb_id)
   const now = new Date()
   app.innerHTML = renderPage(renderNowPlaying(movie, {
-    now, pressPlayAt, cues, drift_ms: driftMs, lang: state.lang, runtimeSec
+    now, pressPlayAt, cues, drift_ms: driftMs, lang: state.lang, runtimeSec, sources: state.sources
   }), now)
   attachHeaderEvents()
   attachNowPlayingEvents(app, {
@@ -537,7 +540,9 @@ async function boot() {
   restartFestiveWatcher()
 
   try {
-    state.movies = await loadMovies()
+    const [movies, sources] = await Promise.all([loadMovies(), loadSources()])
+    state.movies = movies
+    state.sources = sources
   } catch (e) {
     app.innerHTML = renderPage(`<p class="no-results">${t('common.load_error', { msg: e.message }, state.lang)}</p>`)
     attachHeaderEvents()

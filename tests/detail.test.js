@@ -110,7 +110,11 @@ test('in_progress detail shows live count-up seek HH:MM:SS from 00:00:00', () =>
   assert.ok(html.includes('00:14:22'))
 })
 
-test('detail renders torrent/magnet links when provided and ignores unsafe protocols', () => {
+test('detail renders watch sources and torrent/magnet links while ignoring unsafe protocols', () => {
+  const sources = [
+    { id: 's1', label: 'Opción 1', url_template: 'https://example.com/movie/{imdb_id}' },
+    { id: 's2', label: 'Opción 2', url_template: 'https://mirror.example/play?id={imdb_id}' }
+  ]
   const withTorrents = {
     ...MOVIE,
     torrent: [
@@ -120,9 +124,10 @@ test('detail renders torrent/magnet links when provided and ignores unsafe proto
   }
   const html = renderDetail(withTorrents, {
     now: new Date('2026-12-29T13:00:00Z'),
-    tz: 'UTC', lang: 'es', offsetSec: 0
+    tz: 'UTC', lang: 'es', offsetSec: 0, sources
   })
-  assert.ok(html.includes('https://imdbplay.tech/movie/tt4154796'))
+  assert.ok(html.includes('https://example.com/movie/tt4154796'))
+  assert.ok(html.includes('https://mirror.example/play?id=tt4154796'))
   assert.ok(html.includes('magnet:?xt=urn:btih:abcdef123456'))
   assert.ok(html.includes('1080p BluRay'))
   assert.ok(!html.includes('javascript:'))

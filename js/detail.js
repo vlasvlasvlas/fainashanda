@@ -3,6 +3,7 @@ import {
   parseHMS, nextNYEMidnight, computePressPlayAt,
   filmStatus, formatLocalTime, formatHMS, formatDayHMS
 } from './timezone.js'
+import { safeHref, resolveWatchLinks } from './sources.js'
 
 function escapeHtml(s) {
   return String(s)
@@ -14,14 +15,6 @@ function escapeHtml(s) {
 }
 
 const OFFSETS = [-2, -1, 0, 1, 2]
-const WATCH_BASE_URL = 'https://imdbplay.tech/movie/'
-
-function safeHref(url) {
-  if (typeof url !== 'string') return ''
-  const trimmed = url.trim()
-  if (/^(magnet:|https?:\/\/)/i.test(trimmed)) return trimmed
-  return ''
-}
 
 function normalizeTorrents(torrent) {
   if (!torrent) return []
@@ -85,7 +78,7 @@ export function detailCountdownText(now, pressPlayAt, runtimeSec, lang) {
 }
 
 export function renderDetail(movie, state) {
-  const { now, tz, lang, offsetSec = 0, audioCue = false, movies = [] } = state
+  const { now, tz, lang, offsetSec = 0, audioCue = false, movies = [], sources = [] } = state
   const nye = nextNYEMidnight(now, tz)
   const cueSec = parseHMS(movie.cue_timestamp)
   const runtimeSec = parseHMS(movie.runtime)
@@ -130,7 +123,14 @@ export function renderDetail(movie, state) {
     }
   }
 
-  const watchHref = safeHref(movie.watch_url || `${WATCH_BASE_URL}${encodeURIComponent(movie.imdb_id)}`)
+  const watchLinks = resolveWatchLinks(movie, sources, lang)
+  const watchLinksHtml = watchLinks.map((w, idx) => {
+    const extAttrs = w.isMagnet ? '' : ' target="_blank" rel="noopener"'
+    const cls = idx === 0 ? 'outlink outlink--full outlink--watch' : 'outlink outlink--alt'
+    const prefix = idx === 0 ? '▶ ' : ''
+    const suffix = w.isMagnet ? '' : ' ↗'
+    return `<a class="${cls}" href="${escapeHtml(w.href)}"${extAttrs}>${prefix}${escapeHtml(w.label)}${suffix}</a>`
+  }).join('')
   const imdbHref = safeHref(movie.imdb_url)
   const letterboxdHref = safeHref(movie.letterboxd_url)
   const ratingBadge = typeof movie.imdb_rating === 'number' ? ` · IMDb ${movie.imdb_rating.toFixed(1)}` : ''
@@ -152,7 +152,7 @@ export function renderDetail(movie, state) {
       <div class="detail-media">
         <div class="poster" style="background-image:url('${escapeHtml(movie.poster)}')" role="img" aria-label="${escapeHtml(t('common.poster', { title: movie.title }, lang))}"></div>
         <div class="outlinks">
-          ${watchHref ? `<a class="outlink outlink--full outlink--watch" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
+          ${watchLinksHtml}
           ${imdbHref ? `<a class="outlink" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">${escapeHtml(t('detail.imdb', {}, lang))} ↗</a>` : ''}
           ${letterboxdHref ? `<a class="outlink" href="${escapeHtml(letterboxdHref)}" target="_blank" rel="noopener">${escapeHtml(t('detail.letterboxd', {}, lang))} ↗</a>` : ''}
           ${torrentLinksHtml}

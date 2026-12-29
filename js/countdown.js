@@ -1,6 +1,7 @@
 import { t } from './i18n/index.js'
 import { formatHMS, formatDayHMS, formatLocalTime, parseHMS } from './timezone.js'
 import { findActive } from './srt.js'
+import { resolveWatchLinks } from './sources.js'
 
 function escapeHtml(s) {
   return String(s)
@@ -12,14 +13,6 @@ function escapeHtml(s) {
 }
 
 const OFFSETS = [-2, -1, 0, 1, 2]
-const WATCH_BASE_URL = 'https://imdbplay.tech/movie/'
-
-function safeHref(url) {
-  if (typeof url !== 'string') return ''
-  const trimmed = url.trim()
-  if (/^(https?:\/\/)/i.test(trimmed)) return trimmed
-  return ''
-}
 
 function remainingSeconds(now, press) {
   return Math.max(0, Math.ceil((press.getTime() - now.getTime()) / 1000))
@@ -227,7 +220,7 @@ function renderStageContent(movie, cues, filmMs, cueSec, lang) {
 }
 
 export function renderNowPlaying(movie, state) {
-  const { now, pressPlayAt, cues, drift_ms = 0, lang, runtimeSec, syncOpen = false } = state
+  const { now, pressPlayAt, cues, drift_ms = 0, lang, runtimeSec, syncOpen = false, sources = [] } = state
   const rawElapsedMs = now.getTime() - pressPlayAt.getTime()
   const maxMs = typeof runtimeSec === 'number' && runtimeSec > 0 ? runtimeSec * 1000 : Infinity
   const filmMs = Math.min(maxMs, Math.max(0, rawElapsedMs + drift_ms))
@@ -238,14 +231,29 @@ export function renderNowPlaying(movie, state) {
   const driftSec = Math.round(drift_ms / 1000)
   const driftSign = driftSec > 0 ? `+${driftSec}` : String(driftSec)
   const showGoBanner = rawElapsedMs >= 0 && rawElapsedMs < 4000
-  const watchHref = safeHref(movie.watch_url || `${WATCH_BASE_URL}${encodeURIComponent(movie.imdb_id)}`)
+  const watchLinks = resolveWatchLinks(movie, sources, lang)
+  let watchHtml = ''
+  if (watchLinks.length === 1) {
+    const w = watchLinks[0]
+    watchHtml = `<a class="watch-pill" href="${escapeHtml(w.href)}"${w.isMagnet ? '' : ' target="_blank" rel="noopener"'}>▶ ${escapeHtml(w.label)}${w.isMagnet ? '' : ' ↗'}</a>`
+  } else if (watchLinks.length > 1) {
+    const items = watchLinks.map(w =>
+      `<a class="watch-menu-item" href="${escapeHtml(w.href)}"${w.isMagnet ? '' : ' target="_blank" rel="noopener"'}>${escapeHtml(w.label)}${w.isMagnet ? '' : ' ↗'}</a>`
+    ).join('')
+    watchHtml = `
+      <details class="watch-menu">
+        <summary class="watch-pill">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ▾</summary>
+        <div class="watch-menu-list">${items}</div>
+      </details>
+    `
+  }
 
   return `
     <section class="nowplaying">
       <div class="stage-nav">
         <a class="back" href="#/film/${escapeHtml(movie.imdb_id)}">${escapeHtml(t('common.back_film', {}, lang))}</a>
         <div class="stage-nav-right">
-          ${watchHref ? `<a class="watch-pill" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
+          ${watchHtml}
           <span class="np-live-badge"><span class="live-dot live-dot--on" aria-hidden="true"></span> ${escapeHtml(t('nowplaying.label', {}, lang))}</span>
         </div>
       </div>

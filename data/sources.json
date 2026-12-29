@@ -1,0 +1,13 @@
+[
+  {
+    "id": "justwatch",
+    "label": {
+      "en": "Where to watch",
+      "es": "Dónde ver"
+    },
+    "url_template": {
+      "en": "https://www.justwatch.com/us/search?q={title}",
+      "es": "https://www.justwatch.com/ar/buscar?q={title}"
+    }
+  }
+]
