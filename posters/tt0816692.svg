@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171410"/>
+      <stop offset="100%" stop-color="#050404"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#g)"/>
+  <rect x="12" y="12" width="376" height="576" fill="none" stroke="#d4a94b" stroke-width="2" opacity="0.6"/>
+  <rect x="24" y="24" width="352" height="552" fill="none" stroke="#d4a94b" stroke-width="0.5" opacity="0.4"/>
+  <text x="200" y="80" font-family="Georgia, serif" font-size="14" fill="#a39b8b" text-anchor="middle" letter-spacing="4">2014</text>
+  <text font-family="Georgia, serif" font-weight="700" font-size="34" fill="#d4a94b" text-anchor="middle" letter-spacing="2"><tspan x="200" y="300">INTERSTELLAR</tspan></text>
+  <text x="200" y="520" font-family="Georgia, serif" font-size="12" fill="#a39b8b" text-anchor="middle" letter-spacing="3">SCI-FI / ACTION</text>
+  <text x="200" y="560" font-family="Georgia, serif" font-size="10" fill="#6b6555" text-anchor="middle" letter-spacing="4">02:12:28</text>
+</svg>

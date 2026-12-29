@@ -7,13 +7,16 @@
     "cut": "Disney+ / Blu-ray",
     "runtime": "03:01:00",
     "cue_timestamp": "02:30:55",
-    "scene_short": { "en": "Tony Stark snaps", "es": "Tony Stark chasquea" },
+    "scene_short": {
+      "en": "Tony Stark snaps",
+      "es": "Tony Stark chasquea"
+    },
     "scene_long": {
       "en": "Tony Stark says \"I am Iron Man\" and snaps.",
       "es": "Tony Stark dice \"I am Iron Man\" y chasquea."
     },
     "climax_line": "I am Iron Man.",
-    "poster": "posters/tt4154796.jpg",
+    "poster": "posters/tt4154796.svg",
     "srt": "srt/tt4154796.srt",
     "imdb_url": "https://www.imdb.com/title/tt4154796/",
     "letterboxd_url": "https://letterboxd.com/film/avengers-endgame/",
@@ -27,13 +30,16 @@
     "cut": "Disney+ / Blu-ray",
     "runtime": "02:29:00",
     "cue_timestamp": "02:12:51",
-    "scene_short": { "en": "Thanos snaps", "es": "Thanos chasquea" },
+    "scene_short": {
+      "en": "Thanos snaps",
+      "es": "Thanos chasquea"
+    },
     "scene_long": {
       "en": "Thanos snaps his fingers and half the universe dissolves.",
       "es": "Thanos chasquea los dedos y medio universo se desintegra."
     },
     "climax_line": "Perfectly balanced, as all things should be.",
-    "poster": "posters/tt4154756.jpg",
+    "poster": "posters/tt4154756.svg",
     "srt": "srt/tt4154756.srt",
     "imdb_url": "https://www.imdb.com/title/tt4154756/",
     "letterboxd_url": "https://letterboxd.com/film/avengers-infinity-war/",
@@ -47,13 +53,16 @@
     "cut": "Standard",
     "runtime": "01:35:00",
     "cue_timestamp": "01:29:33",
-    "scene_short": { "en": "NYE speech & kiss", "es": "Discurso de Año Nuevo y beso" },
+    "scene_short": {
+      "en": "NYE speech & kiss",
+      "es": "Discurso de Año Nuevo y beso"
+    },
     "scene_long": {
       "en": "Harry runs into the NYE party and tells Sally why he loves her.",
       "es": "Harry irrumpe en la fiesta y le dice a Sally por qué la ama."
     },
     "climax_line": "When you realize you want to spend the rest of your life with somebody, you want the rest of your life to start as soon as possible.",
-    "poster": "posters/tt0098635.jpg",
+    "poster": "posters/tt0098635.svg",
     "srt": "srt/tt0098635.srt",
     "imdb_url": "https://www.imdb.com/title/tt0098635/",
     "letterboxd_url": "https://letterboxd.com/film/when-harry-met-sally/",
@@ -67,13 +76,16 @@
     "cut": "Standard",
     "runtime": "02:23:00",
     "cue_timestamp": "00:30:03",
-    "scene_short": { "en": "Gatsby's toast", "es": "El brindis de Gatsby" },
+    "scene_short": {
+      "en": "Gatsby's toast",
+      "es": "El brindis de Gatsby"
+    },
     "scene_long": {
       "en": "Jay Gatsby raises his champagne glass as fireworks burst.",
       "es": "Jay Gatsby alza su copa de champagne mientras estallan fuegos."
     },
     "climax_line": "Here's to the mystery man.",
-    "poster": "posters/tt1343092.jpg",
+    "poster": "posters/tt1343092.svg",
     "srt": "srt/tt1343092.srt",
     "imdb_url": "https://www.imdb.com/title/tt1343092/",
     "letterboxd_url": "https://letterboxd.com/film/the-great-gatsby-2013/",
@@ -87,13 +99,16 @@
     "cut": "Standard",
     "runtime": "01:56:00",
     "cue_timestamp": "01:40:53",
-    "scene_short": { "en": "Clock tower lightning", "es": "Rayo en la torre del reloj" },
+    "scene_short": {
+      "en": "Clock tower lightning",
+      "es": "Rayo en la torre del reloj"
+    },
     "scene_long": {
       "en": "Lightning strikes the clock tower at 88 mph and sends Marty home.",
       "es": "El rayo pega en la torre del reloj a 88 mph y Marty vuelve a 1985."
     },
     "climax_line": "Great Scott!",
-    "poster": "posters/tt0088763.jpg",
+    "poster": "posters/tt0088763.svg",
     "srt": "srt/tt0088763.srt",
     "imdb_url": "https://www.imdb.com/title/tt0088763/",
     "letterboxd_url": "https://letterboxd.com/film/back-to-the-future/",
@@ -107,13 +122,16 @@
     "cut": "Standard",
     "runtime": "01:59:00",
     "cue_timestamp": "01:29:18",
-    "scene_short": { "en": "Top of the stairs", "es": "Cima de las escaleras" },
+    "scene_short": {
+      "en": "Top of the stairs",
+      "es": "Cima de las escaleras"
+    },
     "scene_long": {
       "en": "Rocky reaches the top of the Philadelphia Museum steps.",
       "es": "Rocky llega a lo alto de las escaleras del Museo de Filadelfia."
     },
     "climax_line": "Gonna fly now.",
-    "poster": "posters/tt0075148.jpg",
+    "poster": "posters/tt0075148.svg",
     "srt": "srt/tt0075148.srt",
     "imdb_url": "https://www.imdb.com/title/tt0075148/",
     "letterboxd_url": "https://letterboxd.com/film/rocky/",
@@ -127,13 +145,16 @@
     "cut": "Standard",
     "runtime": "02:22:00",
     "cue_timestamp": "01:41:12",
-    "scene_short": { "en": "NYE with Lt. Dan", "es": "Año Nuevo con el Teniente Dan" },
+    "scene_short": {
+      "en": "NYE with Lt. Dan",
+      "es": "Año Nuevo con el Teniente Dan"
+    },
     "scene_long": {
       "en": "Forrest and Lt. Dan ring in the new year as the confetti falls.",
       "es": "Forrest y el Teniente Dan reciben el año nuevo entre papel picado."
     },
     "climax_line": "Happy New Year, Lieutenant Dan.",
-    "poster": "posters/tt0109830.jpg",
+    "poster": "posters/tt0109830.svg",
     "srt": "srt/tt0109830.srt",
     "imdb_url": "https://www.imdb.com/title/tt0109830/",
     "letterboxd_url": "https://letterboxd.com/film/forrest-gump/",
@@ -147,13 +168,16 @@
     "cut": "Extended Edition",
     "runtime": "03:55:00",
     "cue_timestamp": "02:46:42",
-    "scene_short": { "en": "\"So it begins\"", "es": "\"Así empieza\"" },
+    "scene_short": {
+      "en": "\"So it begins\"",
+      "es": "\"Así empieza\""
+    },
     "scene_long": {
       "en": "King Théoden watches the Uruk-hai approach Helm's Deep: \"So it begins.\"",
       "es": "El rey Théoden ve acercarse a los Uruk-hai a Helm's Deep: \"So it begins.\""
     },
     "climax_line": "So it begins.",
-    "poster": "posters/tt0167261.jpg",
+    "poster": "posters/tt0167261.svg",
     "srt": "srt/tt0167261.srt",
     "imdb_url": "https://www.imdb.com/title/tt0167261/",
     "letterboxd_url": "https://letterboxd.com/film/the-lord-of-the-rings-the-two-towers/",
@@ -167,13 +191,16 @@
     "cut": "Theatrical",
     "runtime": "03:21:00",
     "cue_timestamp": "02:45:11",
-    "scene_short": { "en": "The Ring destroyed", "es": "El Anillo destruido" },
+    "scene_short": {
+      "en": "The Ring destroyed",
+      "es": "El Anillo destruido"
+    },
     "scene_long": {
       "en": "Frodo and Gollum fall into Mount Doom; the One Ring is unmade.",
       "es": "Frodo y Gollum caen al Monte del Destino; el Anillo se destruye."
     },
     "climax_line": "It's done.",
-    "poster": "posters/tt0167260.jpg",
+    "poster": "posters/tt0167260.svg",
     "srt": "srt/tt0167260.srt",
     "imdb_url": "https://www.imdb.com/title/tt0167260/",
     "letterboxd_url": "https://letterboxd.com/film/the-lord-of-the-rings-the-return-of-the-king/",
@@ -187,13 +214,16 @@
     "cut": "Standard",
     "runtime": "02:10:00",
     "cue_timestamp": "01:49:55",
-    "scene_short": { "en": "Harry vs. Voldemort", "es": "Harry contra Voldemort" },
+    "scene_short": {
+      "en": "Harry vs. Voldemort",
+      "es": "Harry contra Voldemort"
+    },
     "scene_long": {
       "en": "The final duel climaxes and Voldemort crumbles to ash.",
       "es": "El duelo final estalla y Voldemort se deshace en cenizas."
     },
     "climax_line": "Avada Kedavra!",
-    "poster": "posters/tt1201607.jpg",
+    "poster": "posters/tt1201607.svg",
     "srt": "srt/tt1201607.srt",
     "imdb_url": "https://www.imdb.com/title/tt1201607/",
     "letterboxd_url": "https://letterboxd.com/film/harry-potter-and-the-deathly-hallows-part-2/",
@@ -207,13 +237,16 @@
     "cut": "Standard",
     "runtime": "02:19:00",
     "cue_timestamp": "02:15:41",
-    "scene_short": { "en": "Buildings collapse", "es": "Los edificios caen" },
+    "scene_short": {
+      "en": "Buildings collapse",
+      "es": "Los edificios caen"
+    },
     "scene_long": {
       "en": "The Narrator and Marla watch the skyline collapse to \"Where Is My Mind?\"",
       "es": "El Narrador y Marla ven caer los edificios con \"Where Is My Mind?\""
     },
     "climax_line": "You met me at a very strange time in my life.",
-    "poster": "posters/tt0137523.jpg",
+    "poster": "posters/tt0137523.svg",
     "srt": "srt/tt0137523.srt",
     "imdb_url": "https://www.imdb.com/title/tt0137523/",
     "letterboxd_url": "https://letterboxd.com/film/fight-club/",
@@ -227,13 +260,16 @@
     "cut": "Disney+ Edition",
     "runtime": "02:01:00",
     "cue_timestamp": "01:57:15",
-    "scene_short": { "en": "Death Star explodes", "es": "La Estrella de la Muerte explota" },
+    "scene_short": {
+      "en": "Death Star explodes",
+      "es": "La Estrella de la Muerte explota"
+    },
     "scene_long": {
       "en": "Luke fires the proton torpedoes and the Death Star detonates.",
       "es": "Luke dispara los torpedos y la Estrella de la Muerte explota."
     },
     "climax_line": "Great shot, kid! That was one in a million!",
-    "poster": "posters/tt0076759.jpg",
+    "poster": "posters/tt0076759.svg",
     "srt": "srt/tt0076759.srt",
     "imdb_url": "https://www.imdb.com/title/tt0076759/",
     "letterboxd_url": "https://letterboxd.com/film/star-wars/",
@@ -247,13 +283,16 @@
     "cut": "Disney+ Edition",
     "runtime": "02:20:00",
     "cue_timestamp": "00:57:22",
-    "scene_short": { "en": "\"Hello there\"", "es": "\"Hola, ahí\"" },
+    "scene_short": {
+      "en": "\"Hello there\"",
+      "es": "\"Hola, ahí\""
+    },
     "scene_long": {
       "en": "Obi-Wan drops down to meet General Grievous.",
       "es": "Obi-Wan aterriza para enfrentar al General Grievous."
     },
     "climax_line": "Hello there.",
-    "poster": "posters/tt0121766.jpg",
+    "poster": "posters/tt0121766.svg",
     "srt": "srt/tt0121766.srt",
     "imdb_url": "https://www.imdb.com/title/tt0121766/",
     "letterboxd_url": "https://letterboxd.com/film/star-wars-episode-iii-revenge-of-the-sith/",
@@ -267,13 +306,16 @@
     "cut": "Standard",
     "runtime": "02:49:00",
     "cue_timestamp": "02:12:28",
-    "scene_short": { "en": "Docking scene", "es": "La maniobra de acople" },
+    "scene_short": {
+      "en": "Docking scene",
+      "es": "La maniobra de acople"
+    },
     "scene_long": {
       "en": "Cooper docks the Ranger to the spinning Endurance.",
       "es": "Cooper acopla el Ranger a la Endurance girando."
     },
     "climax_line": "No time for caution.",
-    "poster": "posters/tt0816692.jpg",
+    "poster": "posters/tt0816692.svg",
     "srt": "srt/tt0816692.srt",
     "imdb_url": "https://www.imdb.com/title/tt0816692/",
     "letterboxd_url": "https://letterboxd.com/film/interstellar/",
@@ -287,13 +329,16 @@
     "cut": "Standard",
     "runtime": "02:16:00",
     "cue_timestamp": "02:01:05",
-    "scene_short": { "en": "Neo stops the bullets", "es": "Neo detiene las balas" },
+    "scene_short": {
+      "en": "Neo stops the bullets",
+      "es": "Neo detiene las balas"
+    },
     "scene_long": {
       "en": "Neo stops the bullets mid-air and sees the Matrix for what it is.",
       "es": "Neo detiene las balas en el aire y ve la Matrix tal como es."
     },
     "climax_line": "No.",
-    "poster": "posters/tt0133093.jpg",
+    "poster": "posters/tt0133093.svg",
     "srt": "srt/tt0133093.srt",
     "imdb_url": "https://www.imdb.com/title/tt0133093/",
     "letterboxd_url": "https://letterboxd.com/film/the-matrix/",
@@ -307,13 +352,16 @@
     "cut": "Standard",
     "runtime": "02:28:00",
     "cue_timestamp": "02:20:18",
-    "scene_short": { "en": "The spinning top", "es": "El trompo girando" },
+    "scene_short": {
+      "en": "The spinning top",
+      "es": "El trompo girando"
+    },
     "scene_long": {
       "en": "Cobb spins the top, walks away, and the film cuts to black.",
       "es": "Cobb hace girar el trompo, se aleja, y la pantalla se funde en negro."
     },
     "climax_line": "Dad?",
-    "poster": "posters/tt1375666.jpg",
+    "poster": "posters/tt1375666.svg",
     "srt": "srt/tt1375666.srt",
     "imdb_url": "https://www.imdb.com/title/tt1375666/",
     "letterboxd_url": "https://letterboxd.com/film/inception/",
@@ -327,13 +375,16 @@
     "cut": "Standard",
     "runtime": "01:57:00",
     "cue_timestamp": "01:25:12",
-    "scene_short": { "en": "Leap of faith", "es": "El salto de fe" },
+    "scene_short": {
+      "en": "Leap of faith",
+      "es": "El salto de fe"
+    },
     "scene_long": {
       "en": "Miles takes his Leap of Faith off the skyscraper.",
       "es": "Miles se lanza desde el rascacielos en su Salto de Fe."
     },
     "climax_line": "What's up, danger.",
-    "poster": "posters/tt4633694.jpg",
+    "poster": "posters/tt4633694.svg",
     "srt": "srt/tt4633694.srt",
     "imdb_url": "https://www.imdb.com/title/tt4633694/",
     "letterboxd_url": "https://letterboxd.com/film/spider-man-into-the-spider-verse/",
@@ -347,13 +398,16 @@
     "cut": "Standard",
     "runtime": "01:51:00",
     "cue_timestamp": "01:34:50",
-    "scene_short": { "en": "Ego's first bite", "es": "El primer bocado de Ego" },
+    "scene_short": {
+      "en": "Ego's first bite",
+      "es": "El primer bocado de Ego"
+    },
     "scene_long": {
       "en": "Anton Ego takes his first bite of ratatouille and is a child again.",
       "es": "Anton Ego da el primer bocado y vuelve a ser niño."
     },
     "climax_line": "Anyone can cook.",
-    "poster": "posters/tt0382932.jpg",
+    "poster": "posters/tt0382932.svg",
     "srt": "srt/tt0382932.srt",
     "imdb_url": "https://www.imdb.com/title/tt0382932/",
     "letterboxd_url": "https://letterboxd.com/film/ratatouille/",
@@ -367,13 +421,16 @@
     "cut": "Standard",
     "runtime": "02:08:00",
     "cue_timestamp": "01:57:02",
-    "scene_short": { "en": "Final knowing smile", "es": "La sonrisa final" },
+    "scene_short": {
+      "en": "Final knowing smile",
+      "es": "La sonrisa final"
+    },
     "scene_long": {
       "en": "Mia and Sebastian lock eyes across the club and smile.",
       "es": "Mia y Sebastian se cruzan la mirada en el club y sonríen."
     },
     "climax_line": "City of stars, are you shining just for me?",
-    "poster": "posters/tt3783958.jpg",
+    "poster": "posters/tt3783958.svg",
     "srt": "srt/tt3783958.srt",
     "imdb_url": "https://www.imdb.com/title/tt3783958/",
     "letterboxd_url": "https://letterboxd.com/film/la-la-land/",
@@ -387,13 +444,16 @@
     "cut": "Standard",
     "runtime": "01:30:00",
     "cue_timestamp": "00:01:28",
-    "scene_short": { "en": "\"All Star\" opening", "es": "Apertura con \"All Star\"" },
+    "scene_short": {
+      "en": "\"All Star\" opening",
+      "es": "Apertura con \"All Star\""
+    },
     "scene_long": {
       "en": "Shrek kicks open the outhouse door as Smash Mouth's \"All Star\" hits.",
       "es": "Shrek patea la puerta del baño mientras suena \"All Star\" de Smash Mouth."
     },
     "climax_line": "Somebody once told me...",
-    "poster": "posters/tt0126029.jpg",
+    "poster": "posters/tt0126029.svg",
     "srt": "srt/tt0126029.srt",
     "imdb_url": "https://www.imdb.com/title/tt0126029/",
     "letterboxd_url": "https://letterboxd.com/film/shrek/",
@@ -407,13 +467,16 @@
     "cut": "Standard",
     "runtime": "01:33:00",
     "cue_timestamp": "01:18:45",
-    "scene_short": { "en": "\"Holding Out for a Hero\"", "es": "\"Holding Out for a Hero\"" },
+    "scene_short": {
+      "en": "\"Holding Out for a Hero\"",
+      "es": "\"Holding Out for a Hero\""
+    },
     "scene_long": {
       "en": "Fairy Godmother launches into \"Holding Out for a Hero\" at the ball.",
       "es": "El Hada Madrina arranca con \"Holding Out for a Hero\" en el baile."
     },
     "climax_line": "Where have all the good men gone?",
-    "poster": "posters/tt0298148.jpg",
+    "poster": "posters/tt0298148.svg",
     "srt": "srt/tt0298148.srt",
     "imdb_url": "https://www.imdb.com/title/tt0298148/",
     "letterboxd_url": "https://letterboxd.com/film/shrek-2/",
@@ -427,13 +490,16 @@
     "cut": "Standard",
     "runtime": "01:35:00",
     "cue_timestamp": "01:29:53",
-    "scene_short": { "en": "Giant hand rises", "es": "La mano gigante emerge" },
+    "scene_short": {
+      "en": "Giant hand rises",
+      "es": "La mano gigante emerge"
+    },
     "scene_long": {
       "en": "A colossal hand rises from beneath the cabin and ends the world.",
       "es": "Una mano colosal emerge desde debajo de la cabaña y termina con el mundo."
     },
     "climax_line": "It's time to give someone else a chance.",
-    "poster": "posters/tt1259521.jpg",
+    "poster": "posters/tt1259521.svg",
     "srt": "srt/tt1259521.srt",
     "imdb_url": "https://www.imdb.com/title/tt1259521/",
     "letterboxd_url": "https://letterboxd.com/film/the-cabin-in-the-woods/",
