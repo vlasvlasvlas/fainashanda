@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vlasvlasvlas.github.io/fainashanda/sitemap.xml
