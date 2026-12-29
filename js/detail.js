@@ -152,7 +152,7 @@ export function renderDetail(movie, state) {
       <div class="detail-media">
         <div class="poster" style="background-image:url('${escapeHtml(movie.poster)}')" role="img" aria-label="${escapeHtml(t('common.poster', { title: movie.title }, lang))}"></div>
         <div class="outlinks">
-          ${watchHref ? `<a class="outlink outlink--full" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
+          ${watchHref ? `<a class="outlink outlink--full outlink--watch" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
           ${imdbHref ? `<a class="outlink" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">${escapeHtml(t('detail.imdb', {}, lang))} ↗</a>` : ''}
           ${letterboxdHref ? `<a class="outlink" href="${escapeHtml(letterboxdHref)}" target="_blank" rel="noopener">${escapeHtml(t('detail.letterboxd', {}, lang))} ↗</a>` : ''}
           ${torrentLinksHtml}

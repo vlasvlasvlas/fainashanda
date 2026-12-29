@@ -175,10 +175,11 @@ function renderCard(movie, { tz, lang, pressPlayAt, now }) {
         </div>
       </a>
       <div class="card-foot">
-        ${watchHref ? `<a class="card-link card-link--watch" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch', {}, lang))}</a>` : ''}
-        ${watchHref && imdbHref ? '<span class="card-sep" aria-hidden="true">·</span>' : ''}
-        ${imdbHref ? `<a class="card-link" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">IMDb${escapeHtml(ratingText)} ↗</a>` : ''}
-        ${torrentLinkHtml}
+        ${watchHref ? `<a class="card-watch-btn" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener"><span class="watch-tri" aria-hidden="true">▶</span> ${escapeHtml(t('detail.watch', {}, lang))}</a>` : ''}
+        <div class="card-meta-links">
+          ${imdbHref ? `<a class="card-link" href="${escapeHtml(imdbHref)}" target="_blank" rel="noopener">IMDb${escapeHtml(ratingText)} ↗</a>` : ''}
+          ${torrentLinkHtml}
+        </div>
       </div>
     </article>
   `

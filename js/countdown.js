@@ -245,7 +245,7 @@ export function renderNowPlaying(movie, state) {
       <div class="stage-nav">
         <a class="back" href="#/film/${escapeHtml(movie.imdb_id)}">${escapeHtml(t('common.back_film', {}, lang))}</a>
         <div class="stage-nav-right">
-          ${watchHref ? `<a class="back" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
+          ${watchHref ? `<a class="watch-pill" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
           <span class="np-live-badge"><span class="live-dot live-dot--on" aria-hidden="true"></span> ${escapeHtml(t('nowplaying.label', {}, lang))}</span>
         </div>
       </div>

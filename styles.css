@@ -641,11 +641,42 @@ select.tz-select {
 }
 
 .card-foot {
-  padding: 0.2rem 0.8rem 0.55rem;
+  padding: 0.35rem 0.8rem 0.7rem;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.card-watch-btn,
+.watch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-height: 28px;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.card-watch-btn:hover,
+.watch-pill:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+.watch-tri {
+  font-size: 0.62rem;
+}
+
+.card-meta-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .card-link {
@@ -657,12 +688,8 @@ select.tz-select {
   color: var(--fg-mute);
   transition: color 140ms ease;
 }
-.card-link--watch {
-  color: var(--fg-dim);
-  font-weight: 600;
-}
 .card-link:hover { color: var(--gold-bright); }
-.card-sep { color: rgba(255, 255, 255, 0.18); font-size: 0.72rem; }
+.card-sep { color: rgba(255, 255, 255, 0.2); font-size: 0.72rem; }
 
 /* Empty & Secondary Button */
 .no-results {
@@ -781,6 +808,17 @@ select.tz-select {
   grid-column: 1 / -1;
   color: var(--fg);
   border-color: var(--border-strong);
+}
+.outlink--watch {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+  font-weight: 700;
+}
+.outlink--watch:hover {
+  background: #ffffff;
+  color: var(--bg);
+  border-color: #ffffff;
 }
 
 .detail-body {
