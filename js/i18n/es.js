@@ -88,6 +88,9 @@ export default {
   'card.too_late': 'Muy tarde esta noche',
 
   'nowplaying.label': 'REPRODUCIENDO',
+  'nowplaying.film_time': 'Tiempo de película · Ponela en',
+  'nowplaying.copy_time': 'Copiar',
+  'nowplaying.copied': 'Copiado',
   'nowplaying.scene_in': 'Escena en {time}',
   'nowplaying.climax_reached': '¡FELIZ AÑO NUEVO! · 00:00:00',
   'nowplaying.no_subs': 'Seguí mirando — el contador hasta la escena corre arriba.',

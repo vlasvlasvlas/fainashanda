@@ -88,6 +88,9 @@ export default {
   'card.too_late': 'Too late tonight',
 
   'nowplaying.label': 'NOW PLAYING',
+  'nowplaying.film_time': 'Film time · Seek to',
+  'nowplaying.copy_time': 'Copy',
+  'nowplaying.copied': 'Copied',
   'nowplaying.scene_in': 'Scene in {time}',
   'nowplaying.climax_reached': 'HAPPY NEW YEAR · 00:00:00',
   'nowplaying.no_subs': 'Keep watching — countdown to climax is live above.',

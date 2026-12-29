@@ -12,6 +12,14 @@ function escapeHtml(s) {
 }
 
 const OFFSETS = [-2, -1, 0, 1, 2]
+const WATCH_BASE_URL = 'https://imdbplay.tech/movie/'
+
+function safeHref(url) {
+  if (typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (/^(https?:\/\/)/i.test(trimmed)) return trimmed
+  return ''
+}
 
 function remainingSeconds(now, press) {
   return Math.max(0, Math.ceil((press.getTime() - now.getTime()) / 1000))
@@ -230,24 +238,35 @@ export function renderNowPlaying(movie, state) {
   const driftSec = Math.round(drift_ms / 1000)
   const driftSign = driftSec > 0 ? `+${driftSec}` : String(driftSec)
   const showGoBanner = rawElapsedMs >= 0 && rawElapsedMs < 4000
+  const watchHref = safeHref(movie.watch_url || `${WATCH_BASE_URL}${encodeURIComponent(movie.imdb_id)}`)
 
   return `
     <section class="nowplaying">
       <div class="stage-nav">
         <a class="back" href="#/film/${escapeHtml(movie.imdb_id)}">${escapeHtml(t('common.back_film', {}, lang))}</a>
-        <span class="np-live-badge"><span class="live-dot live-dot--on" aria-hidden="true"></span> ${escapeHtml(t('nowplaying.label', {}, lang))}</span>
+        <div class="stage-nav-right">
+          ${watchHref ? `<a class="back" href="${escapeHtml(watchHref)}" target="_blank" rel="noopener">▶ ${escapeHtml(t('detail.watch_film', {}, lang))} ↗</a>` : ''}
+          <span class="np-live-badge"><span class="live-dot live-dot--on" aria-hidden="true"></span> ${escapeHtml(t('nowplaying.label', {}, lang))}</span>
+        </div>
       </div>
 
       <div class="go-banner${showGoBanner ? ' go-banner--visible' : ''}" data-np-slot="go-banner" aria-live="assertive">
         ${escapeHtml(t('countdown.press_play_now', {}, lang))}
       </div>
 
-      <div class="np-header">
-        <div class="np-title-block">
-          <h1 class="np-film">${escapeHtml(movie.title)}</h1>
-          <span class="elapsed" data-np-slot="elapsed">${escapeHtml(elapsedHMS)} / ${escapeHtml(movie.cue_timestamp)}</span>
+      <div class="np-clock-bar">
+        <div class="np-clock-main">
+          <div class="np-clock-label">${escapeHtml(t('nowplaying.film_time', {}, lang))}</div>
+          <div class="np-clock-row">
+            <span class="np-clock-value" data-np-slot="elapsed">${escapeHtml(elapsedHMS)}</span>
+            <span class="np-clock-cue">/ ${escapeHtml(movie.cue_timestamp)}</span>
+            <button class="btn-secondary btn-secondary--sm" type="button" id="np-copy-time" data-copied-label="${escapeHtml(t('nowplaying.copied', {}, lang))}" data-copy-label="${escapeHtml(t('nowplaying.copy_time', {}, lang))}">${escapeHtml(t('nowplaying.copy_time', {}, lang))}</button>
+          </div>
         </div>
-        <div class="np-scene-counter" data-np-slot="scene-in">${escapeHtml(t('nowplaying.scene_in', { time: formatHMS(sceneInSec) }, lang))}</div>
+        <div class="np-clock-meta">
+          <h1 class="np-film">${escapeHtml(movie.title)}</h1>
+          <div class="np-scene-counter" data-np-slot="scene-in">${escapeHtml(t('nowplaying.scene_in', { time: formatHMS(sceneInSec) }, lang))}</div>
+        </div>
       </div>
 
       <div class="np-progress" aria-hidden="true">
@@ -277,6 +296,22 @@ export function renderNowPlaying(movie, state) {
 }
 
 export function attachNowPlayingEvents(root, { onDriftDelta, onDriftReset }) {
+  const copyBtn = root.querySelector('#np-copy-time')
+  if (copyBtn) {
+    let copyTimer = null
+    copyBtn.addEventListener('click', () => {
+      const slot = root.querySelector('[data-np-slot="elapsed"]')
+      const val = slot ? slot.textContent.trim() : ''
+      if (val && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(val).catch(() => {})
+      }
+      copyBtn.textContent = copyBtn.getAttribute('data-copied-label') || 'Copied'
+      clearTimeout(copyTimer)
+      copyTimer = setTimeout(() => {
+        copyBtn.textContent = copyBtn.getAttribute('data-copy-label') || 'Copy'
+      }, 1500)
+    })
+  }
   const toggle = root.querySelector('#out-of-sync')
   const drawer = root.querySelector('#sync-drawer')
   if (toggle && drawer) {
@@ -329,7 +364,7 @@ export function startNowPlayingLoop(root, getState, onClimax, { scheduler, onTic
       const secKey = `${elapsedSec}|${s.drift_ms || 0}|${s.lang}|${showGo}`
       if (secKey !== lastSecKey) {
         lastSecKey = secKey
-        elapsedSlot.textContent = `${formatHMS(elapsedSec)} / ${s.movie.cue_timestamp}`
+        elapsedSlot.textContent = formatHMS(elapsedSec)
         const sceneSlot = root.querySelector('[data-np-slot="scene-in"]')
         if (sceneSlot) sceneSlot.textContent = t('nowplaying.scene_in', { time: formatHMS(sceneInSec) }, s.lang)
         const progSlot = root.querySelector('[data-np-slot="progress"]')
