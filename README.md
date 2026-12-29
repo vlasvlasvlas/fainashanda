@@ -89,16 +89,27 @@ The watch button URLs are configured as an array in [`data/sources.json`](data/s
 [
   {
     "id": "justwatch",
-    "label": { "en": "Where to watch", "es": "Dónde ver" },
+    "label": {
+      "en": "Where to watch",
+      "es": "Dónde ver"
+    },
     "url_template": {
       "en": "https://www.justwatch.com/us/search?q={title}",
       "es": "https://www.justwatch.com/ar/buscar?q={title}"
-    }
+    },
+    "enabled": true
   },
   {
     "id": "option-2",
-    "label": "Option 2",
-    "url_template": "https://example.com/movie/{imdb_id}"
+    "label": {
+      "en": "Option 2",
+      "es": "Opción 2"
+    },
+    "url_template": {
+      "en": "https://example.com/movie/{imdb_id}",
+      "es": "https://example.com/movie/{imdb_id}"
+    },
+    "enabled": false
   }
 ]
 ```

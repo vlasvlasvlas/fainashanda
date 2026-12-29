@@ -8,6 +8,19 @@
     "url_template": {
       "en": "https://www.justwatch.com/us/search?q={title}",
       "es": "https://www.justwatch.com/ar/buscar?q={title}"
-    }
+    },
+    "enabled": true
+  },
+  {
+    "id": "option-2",
+    "label": {
+      "en": "Option 2",
+      "es": "Opción 2"
+    },
+    "url_template": {
+      "en": "https://example.com/movie/{imdb_id}",
+      "es": "https://example.com/movie/{imdb_id}"
+    },
+    "enabled": false
   }
 ]
