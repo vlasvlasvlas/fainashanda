@@ -1,25 +1,25 @@
 [
   {
-    "id": "justwatch",
+    "id": "vidsrc",
     "label": {
-      "en": "Where to watch (JustWatch)",
-      "es": "Dónde ver (JustWatch)"
+      "en": "Watch on VidSrc",
+      "es": "Ver en VidSrc"
     },
     "url_template": {
-      "en": "https://www.justwatch.com/us/search?q={title}",
-      "es": "https://www.justwatch.com/ar/buscar?q={title}"
+      "en": "https://vidsrc.sh/embed/movie?imdb={imdb_id}",
+      "es": "https://vidsrc.sh/embed/movie?imdb={imdb_id}"
     },
     "enabled": true
   },
   {
-    "id": "trailer",
+    "id": "imdbplay",
     "label": {
-      "en": "Watch trailer (YouTube)",
-      "es": "Ver tráiler (YouTube)"
+      "en": "Watch on IMDbPlay",
+      "es": "Ver en IMDbPlay"
     },
     "url_template": {
-      "en": "https://www.youtube.com/results?search_query={title}+{year}+official+trailer",
-      "es": "https://www.youtube.com/results?search_query={title}+{year}+trailer"
+      "en": "https://imdbplay.tech/movie/{imdb_id}",
+      "es": "https://imdbplay.tech/movie/{imdb_id}"
     },
     "enabled": true
   }
