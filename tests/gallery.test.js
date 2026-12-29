@@ -8,9 +8,9 @@ async function loadMovies() {
   return JSON.parse(text)
 }
 
-test('filterMovies no filters returns all 22', async () => {
+test('filterMovies no filters returns all catalog movies', async () => {
   const movies = await loadMovies()
-  assert.equal(filterMovies(movies, { genre: null, query: '', lang: 'en' }).length, 22)
+  assert.equal(filterMovies(movies, { genre: null, query: '', lang: 'en' }).length, movies.length)
 })
 
 test('filterMovies by genre Fantasy returns 3 films', async () => {
@@ -58,7 +58,7 @@ test('renderGallery output contains a card per filtered movie', async () => {
     now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
   })
   const matches = html.match(/class="card"/g) || []
-  assert.equal(matches.length, 22)
+  assert.equal(matches.length, movies.length)
 })
 
 test('renderGallery hero example contains a time string and Forrest Gump title', async () => {
@@ -79,7 +79,7 @@ test('renderGallery cards expose data-press-at with ISO press-play time', async 
     now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
   })
   const matches = html.match(/data-press-at="[^"]+"/g) || []
-  assert.equal(matches.length, 22)
+  assert.equal(matches.length, movies.length)
   // Values must parse as valid dates in the future (for June 15 2026 base).
   for (const raw of matches) {
     const iso = raw.match(/data-press-at="([^"]+)"/)[1]
@@ -96,7 +96,7 @@ test('renderGallery cards have a .card-countdown node', async () => {
     now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
   })
   const matches = html.match(/class="card-countdown"/g) || []
-  assert.equal(matches.length, 22)
+  assert.equal(matches.length, movies.length)
 })
 
 // tickGalleryCountdowns imported at top of file

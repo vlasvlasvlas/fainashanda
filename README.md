@@ -40,10 +40,10 @@ For example, with **Forrest Gump**:
 
 ---
 
-## Catalog (22 films)
+## Catalog (23 films)
 
 <details>
-<summary>View all 22 midnight cues</summary>
+<summary>View all 23 midnight cues</summary>
 
 | Film | Year | Midnight Cue | Scene | IMDb |
 |---|---:|---|---|---:|
@@ -69,6 +69,7 @@ For example, with **Forrest Gump**:
 | [Shrek](https://www.imdb.com/title/tt0126029/) | 2001 | `00:01:28` | "All Star" opening | 7.9 |
 | [Shrek 2](https://www.imdb.com/title/tt0298148/) | 2004 | `01:18:45` | "Holding Out for a Hero" | 7.4 |
 | [The Cabin in the Woods](https://www.imdb.com/title/tt1259521/) | 2012 | `01:29:53` | Giant hand rises | 7.0 |
+| [The Shining](https://www.imdb.com/title/tt0081505/) | 1980 | `02:08:39` | Jack's axe blow | 8.4 |
 
 </details>
 

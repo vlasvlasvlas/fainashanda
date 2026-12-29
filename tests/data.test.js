@@ -10,9 +10,9 @@ async function loadMoviesJSON() {
   return JSON.parse(text)
 }
 
-test('movies.json has exactly 22 entries', async () => {
+test('movies.json has all catalog entries', async () => {
   const data = await loadMoviesJSON()
-  assert.equal(data.length, 22)
+  assert.equal(data.length, 23)
 })
 
 test('every movie passes schema validation', async () => {

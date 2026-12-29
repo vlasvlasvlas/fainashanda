@@ -526,5 +526,29 @@
     "letterboxd_url": "https://letterboxd.com/film/the-cabin-in-the-woods/",
     "torrent": null,
     "imdb_rating": 7
+  },
+  {
+    "imdb_id": "tt0081505",
+    "title": "The Shining",
+    "year": 1980,
+    "genre": "Horror",
+    "cut": "US Cut (146 min)",
+    "runtime": "02:26:00",
+    "cue_timestamp": "02:08:39",
+    "scene_short": {
+      "en": "Jack's axe blow",
+      "es": "El hachazo de Jack"
+    },
+    "scene_long": {
+      "en": "Jack Torrance steps out from behind the pillar in the Overlook lobby and swings the axe into Dick Hallorann's chest.",
+      "es": "Jack Torrance sale de atrás de la columna en el lobby del Overlook y le clava el hacha en el pecho a Dick Hallorann."
+    },
+    "climax_line": "Hello? Is anybody here?",
+    "poster": "posters/tt0081505.jpg",
+    "srt": "srt/tt0081505.srt",
+    "imdb_url": "https://www.imdb.com/title/tt0081505/",
+    "letterboxd_url": "https://letterboxd.com/film/the-shining/",
+    "torrent": null,
+    "imdb_rating": 8.4
   }
 ]
