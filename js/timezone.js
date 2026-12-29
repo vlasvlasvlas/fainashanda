@@ -17,6 +17,15 @@ export function formatHMS(total) {
   return `${pad(h)}:${pad(m)}:${pad(s)}`
 }
 
+export function formatDayHMS(total) {
+  const t = Math.max(0, Math.floor(total))
+  const d = Math.floor(t / 86400)
+  const h = String(Math.floor((t % 86400) / 3600)).padStart(2, '0')
+  const m = String(Math.floor((t % 3600) / 60)).padStart(2, '0')
+  const s = String(t % 60).padStart(2, '0')
+  return { d, h, m, s }
+}
+
 // Returns {year, month, day, hour, minute, second} as numbers for `date` in `tz`.
 function partsInTZ(date, tz) {
   const parts = new Intl.DateTimeFormat('en-US', {
