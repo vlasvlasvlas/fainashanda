@@ -71,6 +71,88 @@ test('renderGallery hero example contains a time string and Endgame title', asyn
   assert.ok(/\d{1,2}:\d{2}:\d{2}/.test(html), 'hero should include a time')
 })
 
+test('renderGallery cards expose data-press-at with ISO press-play time', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'America/Argentina/Buenos_Aires', lang: 'en',
+    now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  const matches = html.match(/data-press-at="[^"]+"/g) || []
+  assert.equal(matches.length, 22)
+  // Values must parse as valid dates in the future (for June 15 2026 base).
+  for (const raw of matches) {
+    const iso = raw.match(/data-press-at="([^"]+)"/)[1]
+    const d = new Date(iso)
+    assert.ok(!isNaN(d.getTime()))
+    assert.ok(d.getTime() > new Date('2026-06-15T12:00:00Z').getTime())
+  }
+})
+
+test('renderGallery cards have a .card-countdown node', async () => {
+  const movies = await loadMovies()
+  const html = renderGallery(movies, {
+    tz: 'UTC', lang: 'en',
+    now: new Date('2026-06-15T12:00:00Z'), genre: null, query: '', offsetSec: 0
+  })
+  const matches = html.match(/class="card-countdown"/g) || []
+  assert.equal(matches.length, 22)
+})
+
+import { tickGalleryCountdowns } from '../js/gallery.js'
+
+test('tickGalleryCountdowns writes "NOW" when now >= pressAt and shorter than runtime', () => {
+  // Build a tiny DOM-like structure matching the real one
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = press // at the moment
+  const nodes = [{
+    pressAt: press.toISOString(),
+    runtime: '03:01:00',
+    textContent: '',
+    getAttribute(k) { return k === 'data-press-at' ? this.pressAt : k === 'data-runtime' ? this.runtime : null }
+  }]
+  tickGalleryCountdowns(nodes, now, 'en')
+  assert.ok(/NOW/i.test(nodes[0].textContent), `got: ${nodes[0].textContent}`)
+})
+
+test('tickGalleryCountdowns writes HMS form when within 48h', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date(press.getTime() - (2 * 3600 + 14 * 60 + 3) * 1000)
+  const nodes = [{
+    pressAt: press.toISOString(),
+    runtime: '03:01:00',
+    textContent: '',
+    getAttribute(k) { return k === 'data-press-at' ? this.pressAt : k === 'data-runtime' ? this.runtime : null }
+  }]
+  tickGalleryCountdowns(nodes, now, 'en')
+  assert.ok(/02:14:03/.test(nodes[0].textContent), `got: ${nodes[0].textContent}`)
+})
+
+test('tickGalleryCountdowns writes day form when >= 48h away', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date('2026-06-15T12:00:00Z')
+  const nodes = [{
+    pressAt: press.toISOString(),
+    runtime: '03:01:00',
+    textContent: '',
+    getAttribute(k) { return k === 'data-press-at' ? this.pressAt : k === 'data-runtime' ? this.runtime : null }
+  }]
+  tickGalleryCountdowns(nodes, now, 'en')
+  assert.ok(/\d+\s*d/.test(nodes[0].textContent), `got: ${nodes[0].textContent}`)
+})
+
+test('tickGalleryCountdowns writes "too late" when past pressAt + runtime', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date(press.getTime() + 11000 * 1000) // well past runtime
+  const nodes = [{
+    pressAt: press.toISOString(),
+    runtime: '03:01:00', // 10860 s
+    textContent: '',
+    getAttribute(k) { return k === 'data-press-at' ? this.pressAt : k === 'data-runtime' ? this.runtime : null }
+  }]
+  tickGalleryCountdowns(nodes, now, 'en')
+  assert.ok(/too late/i.test(nodes[0].textContent), `got: ${nodes[0].textContent}`)
+})
+
 test('renderGallery cards link to /film/:id', async () => {
   const movies = await loadMovies()
   const html = renderGallery(movies, {

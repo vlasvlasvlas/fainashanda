@@ -184,7 +184,25 @@ select.tz-select {
   transition: transform 150ms ease, border-color 150ms ease;
 }
 .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.card { position: relative; }
 .card .poster { aspect-ratio: 2 / 3; background: #000 center/cover no-repeat; display: block; }
+.card .card-overlay {
+  position: absolute; left: 0; right: 0; bottom: 56px;
+  display: flex; justify-content: center; pointer-events: none;
+}
+.card .card-countdown {
+  background: rgba(10,10,10,0.82);
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  padding: 0.25em 0.75em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(4px);
+}
 .card .info { padding: 0.6em 0.75em 0.9em; }
 .card .title { font-family: var(--font-serif); font-weight: 600; font-size: 0.95rem; letter-spacing: 0.03em; line-height: 1.2; }
 .card .meta { color: var(--fg-dim); font-size: 0.8rem; margin-top: 0.25em; }

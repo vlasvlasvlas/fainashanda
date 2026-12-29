@@ -36,6 +36,9 @@ export default {
   'countdown.press_play_now': 'PRESS PLAY NOW',
   'countdown.days': '{d} d {h}h {m}m',
 
+  'card.now': 'PLAY NOW',
+  'card.too_late': 'Too late tonight',
+
   'nowplaying.label': 'NOW PLAYING',
   'nowplaying.scene_in': 'Scene in {time}',
   'nowplaying.out_of_sync': "I'm out of sync",

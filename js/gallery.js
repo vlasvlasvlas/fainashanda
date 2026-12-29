@@ -1,5 +1,5 @@
 import { t } from './i18n/index.js'
-import { parseHMS, nextNYEMidnight, computePressPlayAt, formatLocalTime } from './timezone.js'
+import { parseHMS, nextNYEMidnight, computePressPlayAt, formatLocalTime, formatHMS } from './timezone.js'
 
 const GENRES = [
   'Sci-Fi / Action', 'Fantasy', 'Rom-Com', 'Drama', 'Animation',
@@ -31,18 +31,59 @@ export function filterMovies(movies, { genre = null, query = '', lang = 'en' } =
   })
 }
 
-function renderCard(movie, { tz, lang, pressPlayText, cueTimestamp }) {
+function renderCard(movie, { tz, lang, pressPlayAt, now }) {
   const poster = escapeHtml(movie.poster)
+  const pressIso = pressPlayAt.toISOString()
+  const initial = countdownText(now, pressPlayAt, parseHMS(movie.runtime), lang)
   return `
     <a class="card" href="#/film/${escapeHtml(movie.imdb_id)}">
       <span class="poster" style="background-image:url('${poster}')" aria-label="${escapeHtml(movie.title)} poster"></span>
+      <div class="card-overlay">
+        <span class="card-countdown" data-press-at="${pressIso}" data-runtime="${escapeHtml(movie.runtime)}">${escapeHtml(initial)}</span>
+      </div>
       <div class="info">
         <div class="title">${escapeHtml(movie.title)}</div>
         <div class="meta">${escapeHtml(movie.year)} · ${escapeHtml(t('genre.' + movie.genre, {}, lang))}</div>
-        <div class="meta">${t('detail.press_play_at', {}, lang)}: ${escapeHtml(pressPlayText)}</div>
       </div>
     </a>
   `
+}
+
+function countdownText(now, pressPlayAt, runtimeSec, lang) {
+  const rem = Math.floor((pressPlayAt.getTime() - now.getTime()) / 1000)
+  if (rem <= -runtimeSec) return t('card.too_late', {}, lang)
+  if (rem <= 0) return t('card.now', {}, lang)
+  if (rem >= 2 * 24 * 3600) {
+    const d = Math.floor(rem / 86400)
+    const h = Math.floor((rem % 86400) / 3600)
+    const m = Math.floor((rem % 3600) / 60)
+    return t('countdown.days', { d, h, m }, lang)
+  }
+  return formatHMS(rem)
+}
+
+export function tickGalleryCountdowns(nodes, now, lang) {
+  for (const node of nodes) {
+    const pressIso = node.getAttribute('data-press-at')
+    const runtime = node.getAttribute('data-runtime')
+    if (!pressIso || !runtime) continue
+    const pressAt = new Date(pressIso)
+    const runtimeSec = parseHMS(runtime)
+    node.textContent = countdownText(now, pressAt, runtimeSec, lang)
+  }
+}
+
+export function startGalleryCountdownLoop(root, { getNow = () => new Date(), getLang = () => 'en', schedule } = {}) {
+  const sched = schedule || ((cb, ms) => setTimeout(cb, ms))
+  let stopped = false
+  function tick() {
+    if (stopped || !root) return
+    const nodes = root.querySelectorAll ? root.querySelectorAll('.card-countdown') : []
+    tickGalleryCountdowns(nodes, getNow(), getLang())
+    sched(tick, 1000)
+  }
+  tick()
+  return () => { stopped = true }
 }
 
 export function renderGallery(movies, state) {
@@ -71,7 +112,7 @@ export function renderGallery(movies, state) {
 
   const cards = filtered.map(m => {
     const pressAt = computePressPlayAt(nye, parseHMS(m.cue_timestamp), offsetSec)
-    return renderCard(m, { tz, lang, pressPlayText: formatLocalTime(pressAt, tz, lang), cueTimestamp: m.cue_timestamp })
+    return renderCard(m, { tz, lang, pressPlayAt: pressAt, now })
   }).join('')
 
   const grid = filtered.length === 0

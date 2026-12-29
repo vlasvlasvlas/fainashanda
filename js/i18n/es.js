@@ -36,6 +36,9 @@ export default {
   'countdown.press_play_now': 'DALE PLAY AHORA',
   'countdown.days': '{d} d {h}h {m}m',
 
+  'card.now': 'DALE PLAY',
+  'card.too_late': 'Muy tarde esta noche',
+
   'nowplaying.label': 'REPRODUCIENDO',
   'nowplaying.scene_in': 'Escena en {time}',
   'nowplaying.out_of_sync': 'Estoy desincronizado',

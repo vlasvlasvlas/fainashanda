@@ -22,6 +22,19 @@ node --test tests/*.test.js
 
 Requires Node 20+.
 
+## Real posters (TMDB)
+
+The committed posters are placeholders. To fetch real poster art for all 22 films:
+
+1. Create a free TMDB account and grab an API key at <https://www.themoviedb.org/settings/api>.
+2. Run:
+
+```bash
+TMDB_API_KEY=your_key_here node scripts/fetch-posters.mjs
+```
+
+Posters land in `posters/<imdb_id>.jpg` and `data/movies.json` is updated to point at them. Commit the new files when done.
+
 ## Deploy
 
 Enable GitHub Pages on the `main` branch, root folder. The repo you clone is the site that ships.

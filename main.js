@@ -7,7 +7,7 @@ import {
 import { createRouter } from './js/router.js'
 import { parseSRT } from './js/srt.js'
 import { createLifecycle } from './js/lifecycle.js'
-import { renderGallery, attachGalleryEvents } from './js/gallery.js'
+import { renderGallery, attachGalleryEvents, startGalleryCountdownLoop } from './js/gallery.js'
 import { renderDetail, attachDetailEvents } from './js/detail.js'
 import {
   renderCountdown, startCountdownLoop,
@@ -119,6 +119,11 @@ function mountGallery() {
     mountGallery()
   })
   restoreFocus(snapshot)
+  const stopper = startGalleryCountdownLoop(app, {
+    getNow: () => new Date(),
+    getLang: () => state.lang
+  })
+  lifecycle.setStopper(stopper)
 }
 
 function mountDetail(imdb_id) {
