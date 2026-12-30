@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {
   parseHMS, formatHMS,
   nextNYEMidnight, computePressPlayAt,
-  filmStatus, listTimezones,
-  formatLocalTime
+  filmStatus, listTimezones, normalizeTimezone,
+  formatLocalTime, formatLocalDate, formatLocalDateTime, isSameLocalDate
 } from '../js/timezone.js'
 
 test('parseHMS basic', () => {
@@ -124,4 +124,33 @@ test('formatLocalTime en uses 12h, es uses 24h', () => {
   const es = formatLocalTime(d, 'America/Argentina/Buenos_Aires', 'es')
   assert.ok(/9:29:05.*PM/i.test(en), `en: ${en}`)
   assert.ok(/21:29:05/.test(es), `es: ${es}`)
+})
+
+test('formatLocalTime es uses 00:xx:xx (h23) at midnight, never 24:xx:xx', () => {
+  const midnightAR = new Date('2027-01-01T03:00:00Z') // 00:00:00 AR
+  assert.equal(formatLocalTime(midnightAR, 'America/Argentina/Buenos_Aires', 'es'), '00:00:00')
+  const earlyAR = new Date('2027-01-01T03:05:07Z') // 00:05:07 AR
+  assert.equal(formatLocalTime(earlyAR, 'America/Argentina/Buenos_Aires', 'es'), '00:05:07')
+})
+
+test('normalizeTimezone canonicalizes America/Buenos_Aires and avoids dropdown duplicate', () => {
+  assert.equal(normalizeTimezone('America/Buenos_Aires'), 'America/Argentina/Buenos_Aires')
+  const list = listTimezones('America/Buenos_Aires')
+  assert.equal(list[0].value, 'America/Argentina/Buenos_Aires')
+  const baEntries = list.filter(z => z.value.includes('Buenos_Aires'))
+  assert.equal(baEntries.length, 1)
+})
+
+test('Dec 30 Argentina local time targets Dec 31 press-play -> Jan 1 00:00:00 ART', () => {
+  const tz = 'America/Argentina/Buenos_Aires'
+  // Dec 30 2026 12:00:00 ART = 15:00:00Z
+  const now = new Date('2026-12-30T15:00:00Z')
+  const nye = nextNYEMidnight(now, tz)
+  assert.equal(localParts(nye, tz), '2027-01-01 00:00:00')
+  const press = computePressPlayAt(nye, parseHMS('02:30:55'), 0)
+  assert.equal(localParts(press, tz), '2026-12-31 21:29:05')
+  assert.equal(isSameLocalDate(now, press, tz), false)
+  assert.equal(formatLocalDate(press, tz, 'es'), '31 dic')
+  assert.equal(formatLocalDate(nye, tz, 'es'), '1 ene')
+  assert.equal(formatLocalDateTime(press, tz, 'es'), '31 dic · 21:29:05')
 })

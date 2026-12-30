@@ -115,7 +115,7 @@ test('tickGalleryCountdowns writes "NOW" when now >= pressAt and shorter than ru
   assert.ok(/NOW/i.test(nodes[0].textContent), `got: ${nodes[0].textContent}`)
 })
 
-test('tickGalleryCountdowns writes HMS form when within 48h', () => {
+test('tickGalleryCountdowns writes HMS form when within 24h', () => {
   const press = new Date('2027-01-01T00:29:05Z')
   const now = new Date(press.getTime() - (2 * 3600 + 14 * 60 + 3) * 1000)
   const nodes = [{
@@ -126,6 +126,24 @@ test('tickGalleryCountdowns writes HMS form when within 48h', () => {
   }]
   tickGalleryCountdowns(nodes, now, 'en')
   assert.ok(/02:14:03/.test(nodes[0].textContent), `got: ${nodes[0].textContent}`)
+})
+
+test('cardCountdownState uses 1d HH:MM:SS between 24h and 48h (never 33:xx:xx)', () => {
+  // Dec 30 12:00 ART -> Dec 31 21:29:05 ART = 1d 09:29:05 (33h 29m 05s)
+  const press = new Date('2027-01-01T00:29:05Z')
+  const now = new Date('2026-12-30T15:00:00Z')
+  const st = cardCountdownState(now, press, 10860, 'es')
+  assert.equal(st.status, 'upcoming')
+  assert.equal(st.text, '1d 09:29:05')
+})
+
+test('cardCountdownState marks past-midnight when elapsed exceeds cue_timestamp', () => {
+  const press = new Date('2027-01-01T00:29:05Z')
+  const cueSec = 2 * 3600 + 30 * 60 + 55 // 02:30:55
+  const now = new Date(press.getTime() + (cueSec + 30) * 1000) // 00:00:30 Jan 1
+  const st = cardCountdownState(now, press, 10860, 'es', cueSec)
+  assert.equal(st.status, 'now')
+  assert.equal(st.label, '00:00 PASÓ')
 })
 
 test('tickGalleryCountdowns writes day form when >= 48h away', () => {

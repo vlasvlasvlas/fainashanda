@@ -2,7 +2,7 @@ import { loadMovies, loadSources } from './js/data.js'
 import { detectLanguage, getLanguage, setLanguage, t } from './js/i18n/index.js'
 import {
   getTimezone, setTimezone, listTimezones,
-  parseHMS, nextNYEMidnight, computePressPlayAt, filmStatus, formatLocalTime
+  parseHMS, nextNYEMidnight, computePressPlayAt, filmStatus, formatLocalDateTime
 } from './js/timezone.js'
 import { createRouter } from './js/router.js'
 import { parseSRT } from './js/srt.js'
@@ -129,7 +129,7 @@ function saveSessionDrift(imdb_id, ms) {
 
 function updateHeaderClock(now = new Date()) {
   const el = document.getElementById('header-clock-time')
-  if (el) el.textContent = formatLocalTime(now, state.tz, state.lang)
+  if (el) el.textContent = formatLocalDateTime(now, state.tz, state.lang)
 }
 
 function startHeaderClockOnly() {
@@ -183,7 +183,7 @@ function renderHeader(now = new Date()) {
   const tzOptions = tzs.map(z =>
     `<option value="${z.value}"${z.value === state.tz ? ' selected' : ''}>${z.label}</option>`
   ).join('')
-  const clockStr = formatLocalTime(now, state.tz, state.lang)
+  const clockStr = formatLocalDateTime(now, state.tz, state.lang)
   return `
     <header class="site-header">
       <div class="site-header-inner">

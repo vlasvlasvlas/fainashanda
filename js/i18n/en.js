@@ -48,6 +48,7 @@ export default {
 
   'detail.scene_header': 'The midnight scene',
   'detail.press_play_at': 'Press play at',
+  'detail.target_midnight': '{playDate} → {nyeDate} 00:00:00',
   'detail.starts_in': 'T-0 countdown',
   'detail.seek_to': 'Already started · Seek to',
   'detail.started_hint': 'Scrub your player to this HH:MM:SS to sync with 00:00:00',
@@ -84,6 +85,7 @@ export default {
   'card.now': 'PLAY NOW',
   'card.now_zero': '00:00:00 · START',
   'card.seek_to': 'SEEK TO',
+  'card.past_midnight': '00:00 PASSED',
   'card.ended': 'ENDED',
   'card.too_late': 'Too late tonight',
 

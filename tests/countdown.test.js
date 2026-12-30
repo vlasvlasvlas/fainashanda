@@ -31,6 +31,16 @@ test('renderCountdown data-phase go at T-0', () => {
   assert.ok(html.includes('data-phase="go"'))
 })
 
+test('renderCountdown shows day-level when >= 24h away (Dec 30 -> Dec 31)', () => {
+  const press = new Date('2027-01-01T00:29:05Z') // Dec 31 21:29:05 ART
+  const now = new Date('2026-12-30T15:00:00Z')   // Dec 30 12:00:00 ART
+  const html = renderCountdown(MOVIE, {
+    now, pressPlayAt: press, lang: 'es', tz: 'America/Argentina/Buenos_Aires'
+  })
+  assert.ok(html.includes('1d 09:29:05'), 'expected 1d 09:29:05, got: ' + html)
+  assert.ok(html.includes('31 dic · 21:29:05'), 'expected date + time when pressPlayAt is another day')
+})
+
 test('renderCountdown shows day-level when far away', () => {
   const press = new Date('2027-01-01T00:00:00Z')
   const now = new Date('2026-06-15T00:00:00Z')

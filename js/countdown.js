@@ -1,5 +1,8 @@
 import { t } from './i18n/index.js'
-import { formatHMS, formatDayHMS, formatLocalTime, parseHMS } from './timezone.js'
+import {
+  DAY_CUTOFF_SEC,
+  formatHMS, formatDayHMS, formatLocalTime, formatLocalDateTime, isSameLocalDate, parseHMS
+} from './timezone.js'
 import { findActive } from './srt.js'
 import { resolveWatchLinks } from './sources.js'
 
@@ -26,10 +29,15 @@ function phaseOf(now, press) {
 }
 
 function formatRemaining(rem, lang) {
-  const dayCutoff = 2 * 24 * 3600
-  return rem >= dayCutoff
+  return rem >= DAY_CUTOFF_SEC
     ? t('countdown.days', formatDayHMS(rem), lang)
     : formatHMS(rem)
+}
+
+function formatPressDisplay(now, pressPlayAt, tz, lang) {
+  return isSameLocalDate(now, pressPlayAt, tz)
+    ? formatLocalTime(pressPlayAt, tz, lang)
+    : formatLocalDateTime(pressPlayAt, tz, lang)
 }
 
 export function renderCountdown(movie, state) {
@@ -39,7 +47,7 @@ export function renderCountdown(movie, state) {
   const phase = phaseOf(now, pressPlayAt)
   const pressDisplay = phase === 'go'
     ? t('countdown.press_play_now', {}, lang)
-    : formatLocalTime(pressPlayAt, tz, lang)
+    : formatPressDisplay(now, pressPlayAt, tz, lang)
 
   const offsetOptions = OFFSETS.map(o => {
     const label = o > 0 ? `+${o}s` : `${o}s`
@@ -145,7 +153,7 @@ export function startCountdownLoop(root, getState, onReachPressPlay, { scheduler
         remSlot.textContent = t('countdown.in', { time: inLabel }, s.lang)
         pressSlot.textContent = phase === 'go'
           ? t('countdown.press_play_now', {}, s.lang)
-          : formatLocalTime(s.pressPlayAt, s.tz, s.lang)
+          : formatPressDisplay(s.now, s.pressPlayAt, s.tz, s.lang)
       } else if (root && 'innerHTML' in root) {
         const html = renderCountdown(s.movie, s).match(/<section[^>]*>([\s\S]*)<\/section>/)
         if (html) root.innerHTML = html[1]

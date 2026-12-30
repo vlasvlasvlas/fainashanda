@@ -48,6 +48,7 @@ export default {
 
   'detail.scene_header': 'La escena de medianoche',
   'detail.press_play_at': 'Dale play a las',
+  'detail.target_midnight': '{playDate} → {nyeDate} 00:00:00',
   'detail.starts_in': 'Cuenta regresiva a T-0',
   'detail.seek_to': 'Ya arrancó · Ponela en',
   'detail.started_hint': 'Adelantá la peli a este HH:MM:SS para caer justo a las 00:00',
@@ -84,6 +85,7 @@ export default {
   'card.now': 'DALE PLAY',
   'card.now_zero': '00:00:00 · AHORA',
   'card.seek_to': 'PONELA EN',
+  'card.past_midnight': '00:00 PASÓ',
   'card.ended': 'FINALIZADA',
   'card.too_late': 'Muy tarde esta noche',
 

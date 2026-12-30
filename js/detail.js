@@ -1,7 +1,8 @@
 import { t } from './i18n/index.js'
 import {
+  DAY_CUTOFF_SEC,
   parseHMS, nextNYEMidnight, computePressPlayAt,
-  filmStatus, formatLocalTime, formatHMS, formatDayHMS
+  filmStatus, formatLocalTime, formatLocalDate, formatHMS, formatDayHMS
 } from './timezone.js'
 import { safeHref, resolveWatchLinks } from './sources.js'
 
@@ -68,7 +69,7 @@ export function detailCountdownState(now, pressPlayAt, runtimeSec, lang, cueSec 
   return {
     status: 'future',
     label: t('detail.starts_in', {}, lang),
-    text: rem >= 2 * 24 * 3600 ? t('countdown.days', formatDayHMS(rem), lang) : formatHMS(rem),
+    text: rem >= DAY_CUTOFF_SEC ? t('countdown.days', formatDayHMS(rem), lang) : formatHMS(rem),
     sub: ''
   }
 }
@@ -175,6 +176,7 @@ export function renderDetail(movie, state) {
             <div class="sync-cell">
               <div class="sync-label">${escapeHtml(t('detail.press_play_at', {}, lang))}</div>
               <div class="sync-time">${escapeHtml(formatLocalTime(pressPlayAt, tz, lang))}</div>
+              <div class="sync-sub">${escapeHtml(t('detail.target_midnight', { playDate: formatLocalDate(pressPlayAt, tz, lang), nyeDate: formatLocalDate(nye, tz, lang) }, lang))}</div>
             </div>
             <div class="sync-cell sync-cell--countdown">
               <div class="sync-label">

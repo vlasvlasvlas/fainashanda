@@ -1,7 +1,9 @@
 import { t } from './i18n/index.js'
 import {
+  DAY_CUTOFF_SEC,
   parseHMS, nextNYEMidnight, computePressPlayAt,
-  formatLocalTime, formatHMS, formatDayHMS
+  formatLocalTime, formatLocalDate, formatLocalDateTime, isSameLocalDate,
+  formatHMS, formatDayHMS
 } from './timezone.js'
 import { safeHref, resolveWatchLinks } from './sources.js'
 
@@ -82,7 +84,7 @@ export function sortMovies(movies, { sort = 'soonest', nye, now, offsetSec = 0 }
   return copy.sort((a, b) => Number(isTooLate(a)) - Number(isTooLate(b)) || pressOf(a) - pressOf(b))
 }
 
-export function cardCountdownState(now, pressPlayAt, runtimeSec, lang) {
+export function cardCountdownState(now, pressPlayAt, runtimeSec, lang, cueSec = null) {
   const diffMs = pressPlayAt.getTime() - now.getTime()
   if (diffMs <= 0) {
     const elapsedMs = -diffMs
@@ -106,23 +108,24 @@ export function cardCountdownState(now, pressPlayAt, runtimeSec, lang) {
         live: true
       }
     }
+    const pastMidnight = cueSec !== null && elapsedSec > cueSec
     return {
       status: 'now',
       text: formatHMS(elapsedSec),
-      label: t('card.seek_to', {}, lang),
+      label: pastMidnight ? t('card.past_midnight', {}, lang) : t('card.seek_to', {}, lang),
       progress: Math.max(2, progress),
       live: true
     }
   }
   const rem = Math.ceil(diffMs / 1000)
   const isImminent = rem <= 600 // <= 10 minutes
-  const status = isImminent ? 'imminent' : (rem < 24 * 3600 ? 'today' : 'upcoming')
+  const status = isImminent ? 'imminent' : (rem < DAY_CUTOFF_SEC ? 'today' : 'upcoming')
   const label = isImminent ? t('card.get_ready', {}, lang) : t('card.starts_in', {}, lang)
-  const text = rem >= 2 * 24 * 3600
+  const text = rem >= DAY_CUTOFF_SEC
     ? t('countdown.days', formatDayHMS(rem), lang)
     : formatHMS(rem)
-  const progress = rem < 24 * 3600
-    ? Math.max(4, Math.min(100, Math.round(((24 * 3600 - rem) / (24 * 3600)) * 100)))
+  const progress = rem < DAY_CUTOFF_SEC
+    ? Math.max(4, Math.min(100, Math.round(((DAY_CUTOFF_SEC - rem) / DAY_CUTOFF_SEC) * 100)))
     : 0
   return { status, text, label, progress, live: isImminent }
 }
@@ -131,8 +134,13 @@ function renderCard(movie, { tz, lang, pressPlayAt, now, sources = [] }) {
   const poster = escapeHtml(movie.poster)
   const pressIso = pressPlayAt.toISOString()
   const runtimeSec = parseHMS(movie.runtime)
-  const cd = cardCountdownState(now, pressPlayAt, runtimeSec, lang)
-  const localPlayTime = formatLocalTime(pressPlayAt, tz, lang)
+  const cueSec = parseHMS(movie.cue_timestamp)
+  const cd = cardCountdownState(now, pressPlayAt, runtimeSec, lang, cueSec)
+  const sameDay = isSameLocalDate(now, pressPlayAt, tz)
+  const localPlayTime = sameDay
+    ? formatLocalTime(pressPlayAt, tz, lang)
+    : formatLocalDateTime(pressPlayAt, tz, lang)
+  const playTitle = `${t('card.play_at', {}, lang)} ${formatLocalDateTime(pressPlayAt, tz, lang)}`
   const sceneShort = movie.scene_short?.[lang] || movie.scene_short?.en || ''
   const imdbHref = safeHref(movie.imdb_url)
   const watchLinks = resolveWatchLinks(movie, sources, lang)
@@ -159,14 +167,14 @@ function renderCard(movie, { tz, lang, pressPlayAt, now, sources = [] }) {
         <div class="poster-wrap">
           <span class="poster" style="background-image:url('${poster}')" role="img" aria-label="${escapeHtml(t('common.poster', { title: movie.title }, lang))}"></span>
           <div class="card-top">
-            <span class="card-play-at" title="${escapeHtml(t('card.play_at', {}, lang))}">${escapeHtml(localPlayTime)}</span>
+            <span class="card-play-at" title="${escapeHtml(playTitle)}">${escapeHtml(localPlayTime)}</span>
           </div>
           <div class="card-hud">
             <div class="card-hud-row">
               <span class="live-dot${cd.live ? ' live-dot--on' : ''}" aria-hidden="true"></span>
               <span class="card-status-label">${escapeHtml(cd.label)}</span>
             </div>
-            <span class="card-countdown" data-press-at="${pressIso}" data-runtime="${escapeHtml(movie.runtime)}">${escapeHtml(cd.text)}</span>
+            <span class="card-countdown" data-press-at="${pressIso}" data-runtime="${escapeHtml(movie.runtime)}" data-cue="${escapeHtml(movie.cue_timestamp)}">${escapeHtml(cd.text)}</span>
             <div class="card-progress${cd.progress > 0 ? ' card-progress--active' : ''}" aria-hidden="true">
               <div class="card-progress-fill" style="width:${cd.progress}%"></div>
             </div>
@@ -192,10 +200,12 @@ export function tickGalleryCountdowns(nodes, now, lang) {
   for (const node of nodes) {
     const pressIso = node.getAttribute('data-press-at')
     const runtime = node.getAttribute('data-runtime')
+    const cue = node.getAttribute('data-cue')
     if (!pressIso || !runtime) continue
     const pressAt = new Date(pressIso)
     const runtimeSec = parseHMS(runtime)
-    const cd = cardCountdownState(now, pressAt, runtimeSec, lang)
+    const cueSec = cue ? parseHMS(cue) : null
+    const cd = cardCountdownState(now, pressAt, runtimeSec, lang, cueSec)
     node.textContent = cd.text
 
     if (typeof node.closest === 'function') {
@@ -290,7 +300,8 @@ export function renderGallery(movies, state) {
   // Hero example: Forrest Gump (Lt. Dan NYE toast) if present, else the first film
   const hero = movies.find(m => m.imdb_id === 'tt0109830') || movies[0]
   const heroPressPlay = hero ? computePressPlayAt(nye, parseHMS(hero.cue_timestamp), offsetSec) : null
-  const heroTime = hero ? formatLocalTime(heroPressPlay, tz, lang) : ''
+  const heroTime = hero ? formatLocalDateTime(heroPressPlay, tz, lang) : ''
+  const heroNyeDate = formatLocalDate(nye, tz, lang)
   const heroLine = hero?.climax_line || ''
 
   const heroStripHtml = hero ? `
@@ -299,7 +310,7 @@ export function renderGallery(movies, state) {
       <span class="hero-strip-sep" aria-hidden="true">·</span>
       <span class="hero-strip-time">${escapeHtml(t('gallery.step_play', {}, lang))} <strong>${escapeHtml(heroTime)}</strong></span>
       <span class="hero-strip-arrow" aria-hidden="true">→</span>
-      <span class="hero-strip-climax">00:00:00 <em>“${escapeHtml(heroLine)}”</em></span>
+      <span class="hero-strip-climax">${escapeHtml(heroNyeDate)} 00:00:00 <em>“${escapeHtml(heroLine)}”</em></span>
     </a>
   ` : ''
 

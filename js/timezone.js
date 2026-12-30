@@ -26,13 +26,15 @@ export function formatDayHMS(total) {
   return { d, h, m, s }
 }
 
+export const DAY_CUTOFF_SEC = 24 * 3600
+
 // Returns {year, month, day, hour, minute, second} as numbers for `date` in `tz`.
 function partsInTZ(date, tz) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: tz,
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false
+    hourCycle: 'h23'
   }).formatToParts(date)
   const o = {}
   for (const p of parts) {
@@ -81,12 +83,34 @@ export function filmStatus(now, pressPlayAt, runtimeSec) {
 }
 
 export function formatLocalTime(d, tz, lang = 'en') {
-  const fmt = new Intl.DateTimeFormat(lang === 'es' ? 'es-AR' : 'en-US', {
+  const is24h = lang === 'es'
+  const fmt = new Intl.DateTimeFormat(is24h ? 'es-AR' : 'en-US', {
     timeZone: tz,
-    hour: 'numeric', minute: '2-digit', second: '2-digit',
-    hour12: lang !== 'es'
+    hour: is24h ? '2-digit' : 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: is24h ? 'h23' : 'h12'
   })
   return fmt.format(d)
+}
+
+export function formatLocalDate(d, tz, lang = 'en') {
+  const fmt = new Intl.DateTimeFormat(lang === 'es' ? 'es-AR' : 'en-US', {
+    timeZone: tz,
+    day: 'numeric',
+    month: 'short'
+  })
+  return fmt.format(d).replace(/\.$/, '')
+}
+
+export function formatLocalDateTime(d, tz, lang = 'en') {
+  return `${formatLocalDate(d, tz, lang)} · ${formatLocalTime(d, tz, lang)}`
+}
+
+export function isSameLocalDate(a, b, tz) {
+  const pa = partsInTZ(a, tz)
+  const pb = partsInTZ(b, tz)
+  return pa.year === pb.year && pa.month === pb.month && pa.day === pb.day
 }
 
 const COMMON_ZONES = [
@@ -122,8 +146,23 @@ const COMMON_ZONES = [
   'Pacific/Auckland'
 ]
 
+const TZ_ALIASES = {
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'America/Catamarca': 'America/Argentina/Catamarca',
+  'America/Cordoba': 'America/Argentina/Cordoba',
+  'America/Jujuy': 'America/Argentina/Jujuy',
+  'America/Mendoza': 'America/Argentina/Mendoza',
+  'America/Rosario': 'America/Argentina/Cordoba'
+}
+
+export function normalizeTimezone(tz) {
+  if (typeof tz !== 'string' || !tz) return tz
+  return TZ_ALIASES[tz] || tz
+}
+
 export function listTimezones(detected) {
-  const zones = [detected, ...COMMON_ZONES.filter(z => z !== detected)]
+  const norm = normalizeTimezone(detected)
+  const zones = [norm, ...COMMON_ZONES.filter(z => z !== norm)]
   return zones.map(z => ({ value: z, label: z.replace(/_/g, ' ') }))
 }
 
@@ -131,7 +170,7 @@ const TZ_STORAGE_KEY = 'tz'
 
 export function detectTimezone() {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    return normalizeTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone) || 'UTC'
   } catch {
     return 'UTC'
   }
@@ -151,7 +190,7 @@ export function getTimezone(storage) {
   if (storage) {
     try {
       const v = storage.getItem(TZ_STORAGE_KEY)
-      if (isValidTimezone(v)) return v
+      if (isValidTimezone(v)) return normalizeTimezone(v)
     } catch { /* noop */ }
   }
   return detectTimezone()

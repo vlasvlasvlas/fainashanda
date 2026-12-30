@@ -110,6 +110,18 @@ test('in_progress detail shows live count-up seek HH:MM:SS from 00:00:00', () =>
   assert.ok(html.includes('00:14:22'))
 })
 
+test('detail shows 1d HH:MM:SS and target date on Dec 30 Argentina time', () => {
+  // Dec 30 2026 12:00:00 ART = 15:00:00Z; Endgame press-play = Dec 31 21:29:05 ART = 2027-01-01T00:29:05Z
+  const html = renderDetail(MOVIE, {
+    now: new Date('2026-12-30T15:00:00Z'),
+    tz: 'America/Argentina/Buenos_Aires',
+    lang: 'es', offsetSec: 0
+  })
+  assert.ok(html.includes('21:29:05'), 'expected 21:29:05 ART')
+  assert.ok(html.includes('31 dic → 1 ene 00:00:00'), 'expected explicit target date')
+  assert.ok(html.includes('1d 09:29:05'), 'expected 1d 09:29:05 instead of 33:29:05')
+})
+
 test('detail renders watch sources and torrent/magnet links while ignoring unsafe protocols', () => {
   const sources = [
     { id: 's1', label: 'Opción 1', url_template: 'https://example.com/movie/{imdb_id}' },
