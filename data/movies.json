@@ -598,5 +598,29 @@
     "letterboxd_url": "https://letterboxd.com/film/its-a-wonderful-life/",
     "torrent": null,
     "imdb_rating": 8.6
+  },
+  {
+    "imdb_id": "tt0043014",
+    "title": "Sunset Boulevard",
+    "year": 1950,
+    "genre": "Drama",
+    "cut": "Blu-ray / Standard (110 min)",
+    "runtime": "01:50:00",
+    "cue_timestamp": "01:49:33",
+    "scene_short": {
+      "en": "Norma's final close-up",
+      "es": "El primer plano de Norma"
+    },
+    "scene_long": {
+      "en": "Norma Desmond declares she's ready for her close-up and glides straight into the camera lens.",
+      "es": "Norma Desmond dice que está lista para su primer plano y avanza directo hacia la cámara."
+    },
+    "climax_line": "All right, Mr. DeMille, I'm ready for my close-up.",
+    "poster": "posters/tt0043014.jpg",
+    "srt": "srt/tt0043014.srt",
+    "imdb_url": "https://www.imdb.com/title/tt0043014/",
+    "letterboxd_url": "https://letterboxd.com/film/sunset-boulevard/",
+    "torrent": null,
+    "imdb_rating": 8.4
   }
 ]
