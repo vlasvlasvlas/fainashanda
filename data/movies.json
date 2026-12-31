@@ -550,5 +550,53 @@
     "letterboxd_url": "https://letterboxd.com/film/the-shining/",
     "torrent": null,
     "imdb_rating": 8.4
+  },
+  {
+    "imdb_id": "tt5776858",
+    "title": "Phantom Thread",
+    "year": 2017,
+    "genre": "Drama",
+    "cut": "Standard",
+    "runtime": "02:10:00",
+    "cue_timestamp": "01:45:13",
+    "scene_short": {
+      "en": "Reynolds Woodcock's NYE",
+      "es": "Año Nuevo con Reynolds Woodcock"
+    },
+    "scene_long": {
+      "en": "Reynolds Woodcock rings in the New Year amid the balloons and confetti of the Chelsea Arts Club Ball.",
+      "es": "Reynolds Woodcock recibe el Año Nuevo entre globos y papel picado en el baile del Chelsea Arts Club."
+    },
+    "climax_line": "Happy New Year!",
+    "poster": "posters/tt5776858.jpg",
+    "srt": "srt/tt5776858.srt",
+    "imdb_url": "https://www.imdb.com/title/tt5776858/",
+    "letterboxd_url": "https://letterboxd.com/film/phantom-thread/",
+    "torrent": null,
+    "imdb_rating": 7.4
+  },
+  {
+    "imdb_id": "tt0038650",
+    "title": "It's a Wonderful Life",
+    "year": 1946,
+    "genre": "Drama",
+    "cut": "Blu-ray / Restored (130 min)",
+    "runtime": "02:10:00",
+    "cue_timestamp": "02:08:35",
+    "scene_short": {
+      "en": "Auld Lang Syne sing-along",
+      "es": "Brindis y \"Auld Lang Syne\""
+    },
+    "scene_long": {
+      "en": "After Harry toasts George as \"the richest man in town,\" the whole room raises their glasses and breaks into \"Auld Lang Syne.\"",
+      "es": "Tras el brindis de Harry por George, \"el hombre más rico del pueblo\", todos alzan sus copas y cantan \"Auld Lang Syne\"."
+    },
+    "climax_line": "Should auld acquaintance be forgot...",
+    "poster": "posters/tt0038650.jpg",
+    "srt": "srt/tt0038650.srt",
+    "imdb_url": "https://www.imdb.com/title/tt0038650/",
+    "letterboxd_url": "https://letterboxd.com/film/its-a-wonderful-life/",
+    "torrent": null,
+    "imdb_rating": 8.6
   }
 ]

@@ -40,10 +40,10 @@ For example, with **Forrest Gump**:
 
 ---
 
-## Catalog (23 films)
+## Catalog (25 films)
 
 <details>
-<summary>View all 23 midnight cues</summary>
+<summary>View all 25 midnight cues</summary>
 
 | Film | Year | Midnight Cue | Scene | IMDb |
 |---|---:|---|---|---:|
@@ -70,6 +70,8 @@ For example, with **Forrest Gump**:
 | [Shrek 2](https://www.imdb.com/title/tt0298148/) | 2004 | `01:18:45` | "Holding Out for a Hero" | 7.4 |
 | [The Cabin in the Woods](https://www.imdb.com/title/tt1259521/) | 2012 | `01:29:53` | Giant hand rises | 7.0 |
 | [The Shining](https://www.imdb.com/title/tt0081505/) | 1980 | `02:08:39` | Jack's axe blow | 8.4 |
+| [Phantom Thread](https://www.imdb.com/title/tt5776858/) | 2017 | `01:45:13` | Reynolds Woodcock's NYE | 7.4 |
+| [It's a Wonderful Life](https://www.imdb.com/title/tt0038650/) | 1946 | `02:08:35` | Auld Lang Syne sing-along | 8.6 |
 
 </details>
 
