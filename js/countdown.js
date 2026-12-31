@@ -372,6 +372,7 @@ export function startNowPlayingLoop(root, getState, onClimax, { scheduler, onTic
     if (wallSec !== lastClockSec) {
       lastClockSec = wallSec
       if (typeof onTick === 'function') onTick(s.now)
+      if (stopped) return
     }
 
     const elapsedSlot = root && typeof root.querySelector === 'function' ? root.querySelector('[data-np-slot="elapsed"]') : null

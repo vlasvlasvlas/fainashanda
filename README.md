@@ -2,7 +2,7 @@
 
 [![Live on GitHub Pages](https://img.shields.io/badge/Live-vlasvlasvlas.github.io%2Ffainashanda-d4a94b?style=flat-square)](https://vlasvlasvlas.github.io/fainashanda/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-23232b?style=flat-square)](#architecture)
-[![Tests](https://img.shields.io/badge/tests-112%20passing-34d399?style=flat-square)](#run-tests)
+[![Tests](https://img.shields.io/badge/tests-125%20passing-34d399?style=flat-square)](#run-tests)
 [![Add a Movie](https://img.shields.io/badge/catalog-suggest%20a%20movie-ecc568?style=flat-square)](https://github.com/vlasvlasvlas/fainashanda/issues/new?template=add-movie.md&labels=add-movie&title=%5BAdd%20Movie%5D%20)
 
 > **EN:** Hit play on cue. Land the iconic scene at `00:00:00` on New Year's Eve.  
@@ -25,13 +25,14 @@ For example, with **Forrest Gump**:
 - **Before T-0:** Every thumbnail and film page runs a live per-second countdown (`2d 10:41:04` → `00:00:01`) to your local press-play moment.
 - **At T-0 (`00:00:00`):** Plays an optional chime (even if the tab is in the background) and transitions into **Now Playing** with a live synced subtitle overlay for the final seconds into midnight.
 - **Already started?** The timer flips to green and counts **up** live from `00:00:00` (`PONELA EN` / `SEEK TO 00:14:22`) so you know the exact `HH:MM:SS` to scrub your player to and still hit the climax at midnight.
+- **After midnight (Jan 1):** Films still finishing stay live (`00:00 PASSED`), finished films show `Too late tonight` for the rest of Jan 1 (24h grace window aligned with festive mode), and at **Jan 2 `00:00:00`** local every view automatically rolls over to next year's countdown.
 
 ---
 
 ## Features
 
 - **Live T-0 countdown + count-up seek timecode** on every poster card and detail view.
-- **Timezone-aware & DST-safe** via `Intl.DateTimeFormat`, with a Jan 1 `00:00–06:00` grace window so the UI never flips to next year mid-movie.
+- **Timezone-aware & DST-safe** via `Intl.DateTimeFormat`, with a full Jan 1 (24h) grace window aligned with festive mode so the UI stays on that NYE until Jan 2 `00:00:00` local, then rolls over to next year.
 - **Now Playing companion** with SRT karaoke cues, climax reveal at `00:00:00`, and an **"I'm out of sync"** (`±1s / ±5s`) live drift adjuster stored per session.
 - **Bilingual UI (EN / ES)** — shows **The Faina Shanda** in Spanish and **The Final Countdown** in English, auto-detected from browser language and LATAM/Spain IANA timezones (with manual header toggle).
 - **Festive NYE mode** auto-enables on Dec 31 & Jan 1 (brighter gold + subtle confetti; preview anytime with [`?festive=1`](https://vlasvlasvlas.github.io/fainashanda/?festive=1)).
@@ -155,7 +156,7 @@ node --test tests/*.test.js
 
 ## Refresh posters (TMDB)
 
-All 22 posters are already committed under `posters/<imdb_id>.jpg`. If you add new films and want to fetch posters from TMDB:
+All 26 posters are already committed under `posters/<imdb_id>.jpg`. If you add new films and want to fetch posters from TMDB:
 
 ```bash
 TMDB_API_KEY=your_key_here node scripts/fetch-posters.mjs
@@ -174,16 +175,16 @@ TMDB_API_KEY=your_key_here node scripts/fetch-posters.mjs
 │   ├── gallery.js               # Live T-0/seek poster grid, search, genre & sort
 │   ├── detail.js                # Film detail, timeline bar, 3-state live CTA
 │   ├── countdown.js             # Phase 1 countdown & Phase 2 Now Playing + SRT karaoke
-│   ├── timezone.js              # DST-safe NYE midnight math, grace window, formatters
+│   ├── timezone.js              # DST-safe NYE midnight math, 24h Jan 1 grace window, formatters
 │   ├── srt.js                   # Tolerant SRT parser & active cue lookup
 │   ├── theme.js                 # Festive Dec 31–Jan 1 watcher & confetti canvas
 │   ├── router.js / lifecycle.js # Hash router & timer teardown
 │   └── i18n/                    # EN/ES dictionaries + regional timezone auto-detect
-├── data/movies.json             # 22-film catalog
+├── data/movies.json             # 26-film catalog
 ├── posters/                     # Local JPEG posters (zero runtime API calls)
 ├── srt/                         # Short ~90s climax subtitle snippets
 ├── assets/cue.wav               # T-0 audio chime
-└── tests/                       # 112 unit tests (node:test)
+└── tests/                       # 125 unit tests (node:test)
 ```
 
 ## License

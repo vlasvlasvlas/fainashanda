@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { renderDetail } from '../js/detail.js'
+import { renderDetail, startDetailCountdownLoop } from '../js/detail.js'
 
 const MOVIE = {
   imdb_id: 'tt4154796',
@@ -82,7 +82,7 @@ test('detail includes live T-0 countdown slot and audio cue toggle', () => {
   assert.ok(html.includes('id="detail-audio-cue" checked'))
 })
 
-test('too_late detail suggests still-viable films when movies list is provided', () => {
+test('too_late detail does not suggest films whose midnight scene already passed', () => {
   const shortMovie = {
     ...MOVIE,
     imdb_id: 'tt0126029',
@@ -90,13 +90,52 @@ test('too_late detail suggests still-viable films when movies list is provided',
     runtime: '01:30:00',
     cue_timestamp: '00:01:28'
   }
-  const now = new Date('2027-01-01T04:00:00Z') // past Endgame runtime, Shrek is still in progress
+  const now = new Date('2027-01-01T04:00:00Z') // 01:00 AR Jan 1: past Endgame runtime, Shrek's 00:00 also passed
   const html = renderDetail(MOVIE, {
     now, tz: 'America/Argentina/Buenos_Aires', lang: 'en', offsetSec: 0,
     movies: [MOVIE, shortMovie]
   })
-  assert.ok(html.includes('Still playable tonight'))
-  assert.ok(html.includes('Shrek'))
+  assert.ok(!html.includes('Still playable tonight'))
+  assert.ok(!html.includes('Shrek'))
+})
+
+test('detail stays too_late through Jan 1 and rolls over to next NYE at Jan 2 00:00:00 local', () => {
+  const tz = 'America/Argentina/Buenos_Aires'
+  // Jan 1 23:59:59 AR = 2027-01-02T02:59:59Z
+  const jan1Late = renderDetail(MOVIE, {
+    now: new Date('2027-01-02T02:59:59Z'), tz, lang: 'es', offsetSec: 0
+  })
+  assert.ok(jan1Late.includes('data-cta="disabled"'))
+
+  // Jan 2 00:00:00 AR = 2027-01-02T03:00:00Z -> targets Jan 1 2028 00:00:00 AR
+  const jan2Start = renderDetail(MOVIE, {
+    now: new Date('2027-01-02T03:00:00Z'), tz, lang: 'es', offsetSec: 0
+  })
+  assert.ok(jan2Start.includes('data-cta="start"'))
+  assert.ok(jan2Start.includes('363d 21:29:05'), 'expected next NYE day countdown')
+})
+
+test('startDetailCountdownLoop fires onTargetChange when crossing Jan 2 00:00:00 local', () => {
+  const tz = 'America/Argentina/Buenos_Aires'
+  let now = new Date('2027-01-02T02:59:59Z') // 23:59:59 AR Jan 1
+  let scheduled = null
+  const changes = []
+  const root = { querySelector: () => null }
+  const stop = startDetailCountdownLoop(root, {
+    getNow: () => now,
+    getLang: () => 'es',
+    getTz: () => tz,
+    onTargetChange: nyeMs => { changes.push(nyeMs); stop() },
+    schedule: cb => { scheduled = cb; return 1 },
+    clear: () => { scheduled = null }
+  })
+  assert.equal(changes.length, 0)
+  assert.equal(typeof scheduled, 'function')
+
+  now = new Date('2027-01-02T03:00:00Z') // 00:00:00 AR Jan 2 -> rolls over to 2028
+  scheduled()
+  assert.equal(changes.length, 1)
+  assert.equal(new Date(changes[0]).toISOString(), '2028-01-01T03:00:00.000Z')
 })
 
 test('in_progress detail shows live count-up seek HH:MM:SS from 00:00:00', () => {

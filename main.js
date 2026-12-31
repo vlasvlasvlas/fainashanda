@@ -132,12 +132,19 @@ function updateHeaderClock(now = new Date()) {
   if (el) el.textContent = formatLocalDateTime(now, state.tz, state.lang)
 }
 
-function startHeaderClockOnly() {
+function startHeaderClockOnly({ onTargetChange } = {}) {
   let stopped = false
   let timer = null
+  let lastNyeMs = nextNYEMidnight(new Date(), state.tz).getTime()
   function tick() {
     if (stopped) return
     const now = new Date()
+    const nyeMs = nextNYEMidnight(now, state.tz).getTime()
+    if (nyeMs !== lastNyeMs) {
+      lastNyeMs = nyeMs
+      if (typeof onTargetChange === 'function') onTargetChange(nyeMs)
+      if (stopped) return
+    }
     updateHeaderClock(now)
     timer = setTimeout(tick, Math.max(50, 1000 - (now.getTime() % 1000) + 15))
   }
@@ -329,7 +336,12 @@ function mountGallery() {
   const stopLoop = startGalleryCountdownLoop(app, {
     getNow: () => new Date(),
     getLang: () => state.lang,
-    onTick: updateHeaderClock
+    getTz: () => state.tz,
+    onTick: updateHeaderClock,
+    onTargetChange: () => {
+      skipNextScrollReset = true
+      mountGallery()
+    }
   })
   lifecycle.setStopper(() => {
     detachEvents()
@@ -345,7 +357,12 @@ function mountDetail(imdb_id) {
   if (!movie) {
     app.innerHTML = renderPage(`<p class="no-results">${t('common.not_found', {}, state.lang)}</p>`)
     attachHeaderEvents()
-    lifecycle.setStopper(startHeaderClockOnly())
+    lifecycle.setStopper(startHeaderClockOnly({
+      onTargetChange: () => {
+        skipNextScrollReset = true
+        mountCountdown(imdb_id)
+      }
+    }))
     return
   }
   const now = new Date()
@@ -374,12 +391,17 @@ function mountDetail(imdb_id) {
   const stopper = startDetailCountdownLoop(app, {
     getNow: () => new Date(),
     getLang: () => state.lang,
+    getTz: () => state.tz,
     onTick: updateHeaderClock,
     onStatusChange: newStatus => {
       if (newStatus === 'too_late') {
         skipNextScrollReset = true
         mountDetail(imdb_id)
       }
+    },
+    onTargetChange: () => {
+      skipNextScrollReset = true
+      mountDetail(imdb_id)
     }
   })
   lifecycle.setStopper(stopper)
@@ -404,7 +426,12 @@ async function mountCountdown(imdb_id) {
   if (!movie) {
     app.innerHTML = renderPage(`<p class="no-results">${t('common.not_found', {}, state.lang)}</p>`)
     attachHeaderEvents()
-    lifecycle.setStopper(startHeaderClockOnly())
+    lifecycle.setStopper(startHeaderClockOnly({
+      onTargetChange: () => {
+        skipNextScrollReset = true
+        mountCountdown(imdb_id)
+      }
+    }))
     return
   }
 
@@ -432,7 +459,12 @@ async function mountCountdown(imdb_id) {
       </div>
     `, now)
     attachHeaderEvents()
-    lifecycle.setStopper(startHeaderClockOnly())
+    lifecycle.setStopper(startHeaderClockOnly({
+      onTargetChange: () => {
+        skipNextScrollReset = true
+        mountCountdown(imdb_id)
+      }
+    }))
     return
   }
 
@@ -506,6 +538,7 @@ function mountNowPlaying(movie, pressPlayAt, cues, runtimeSec) {
       saveSessionDrift(movie.imdb_id, 0)
     }
   })
+  const initialNyeMs = nextNYEMidnight(now, state.tz).getTime()
   const stopper = startNowPlayingLoop(
     app.querySelector('.nowplaying'),
     () => ({
@@ -513,7 +546,15 @@ function mountNowPlaying(movie, pressPlayAt, cues, runtimeSec) {
       movie, lang: state.lang, runtimeSec
     }),
     () => { /* climax reached */ },
-    { onTick: updateHeaderClock }
+    {
+      onTick: tickNow => {
+        updateHeaderClock(tickNow)
+        if (nextNYEMidnight(tickNow, state.tz).getTime() !== initialNyeMs) {
+          skipNextScrollReset = true
+          mountCountdown(movie.imdb_id)
+        }
+      }
+    }
   )
   lifecycle.setStopper(stopper)
 }
@@ -546,7 +587,12 @@ async function boot() {
   } catch (e) {
     app.innerHTML = renderPage(`<p class="no-results">${t('common.load_error', { msg: e.message }, state.lang)}</p>`)
     attachHeaderEvents()
-    lifecycle.setStopper(startHeaderClockOnly())
+    lifecycle.setStopper(startHeaderClockOnly({
+      onTargetChange: () => {
+        skipNextScrollReset = true
+        mountCountdown(imdb_id)
+      }
+    }))
     return
   }
 

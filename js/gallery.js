@@ -225,16 +225,27 @@ export function tickGalleryCountdowns(nodes, now, lang) {
   }
 }
 
-export function startGalleryCountdownLoop(root, { getNow = () => new Date(), getLang = () => 'en', onTick, schedule, clear } = {}) {
+export function startGalleryCountdownLoop(root, { getNow = () => new Date(), getLang = () => 'en', getTz, onTick, onTargetChange, schedule, clear } = {}) {
   const customSchedule = typeof schedule === 'function'
   const sched = schedule || ((cb, ms) => setTimeout(cb, ms))
   const clr = clear || clearTimeout
   let stopped = false
   let timer = null
+  let lastNyeMs = null
 
   function tick() {
     if (stopped || !root) return
     const now = getNow()
+    if (typeof getTz === 'function') {
+      const nyeMs = nextNYEMidnight(now, getTz()).getTime()
+      if (lastNyeMs !== null && nyeMs !== lastNyeMs) {
+        lastNyeMs = nyeMs
+        if (typeof onTargetChange === 'function') onTargetChange(nyeMs)
+        if (stopped) return
+      } else {
+        lastNyeMs = nyeMs
+      }
+    }
     const lang = getLang()
     const nodes = root.querySelectorAll ? root.querySelectorAll('.card-countdown') : []
     tickGalleryCountdowns(nodes, now, lang)

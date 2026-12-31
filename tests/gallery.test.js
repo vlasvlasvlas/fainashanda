@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { filterMovies, sortMovies, renderGallery, cardCountdownState, tickGalleryCountdowns } from '../js/gallery.js'
+import { filterMovies, sortMovies, renderGallery, cardCountdownState, tickGalleryCountdowns, startGalleryCountdownLoop } from '../js/gallery.js'
 
 async function loadMovies() {
   const text = await readFile(new URL('../data/movies.json', import.meta.url), 'utf8')
@@ -310,4 +310,27 @@ test('renderGallery cards include IMDb link, watch links [▶ 1][▶ 2] from sou
   assert.ok(html.includes('https://backup.example/movie/tt0167261'))
   assert.ok(html.includes('card-watch-btn--alt'))
   assert.ok(html.includes('magnet:?xt=urn:btih:0123456789abcdef'))
+})
+
+test('startGalleryCountdownLoop fires onTargetChange when crossing Jan 2 00:00:00 local', () => {
+  const tz = 'America/Argentina/Buenos_Aires'
+  let now = new Date('2027-01-02T02:59:59Z') // 23:59:59 AR Jan 1
+  let scheduled = null
+  const changes = []
+  const root = { querySelectorAll: () => [] }
+  const stop = startGalleryCountdownLoop(root, {
+    getNow: () => now,
+    getLang: () => 'es',
+    getTz: () => tz,
+    onTargetChange: nyeMs => { changes.push(nyeMs); stop() },
+    schedule: cb => { scheduled = cb; return 1 },
+    clear: () => { scheduled = null }
+  })
+  assert.equal(changes.length, 0)
+  assert.equal(typeof scheduled, 'function')
+
+  now = new Date('2027-01-02T03:00:00Z') // 00:00:00 AR Jan 2 -> rolls over to 2028
+  scheduled()
+  assert.equal(changes.length, 1)
+  assert.equal(new Date(changes[0]).toISOString(), '2028-01-01T03:00:00.000Z')
 })

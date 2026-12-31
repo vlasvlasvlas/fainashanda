@@ -62,8 +62,9 @@ function midnightInTZ(year, tz) {
 
 export function nextNYEMidnight(now, tz) {
   const p = partsInTZ(now, tz)
-  // Grace window: on Jan 1 between 00:00 and 06:00 local, keep same NYE.
-  if (p.month === 1 && p.day === 1 && p.hour < 6) {
+  // 24h grace window: all of Jan 1 local stays on that NYE (aligned with the
+  // festive window). At Jan 2 00:00:00 local, rolls over to next year's NYE.
+  if (p.month === 1 && p.day === 1) {
     return midnightInTZ(p.year, tz)
   }
   // Otherwise, target is Jan 1 of (local year + 1).

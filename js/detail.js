@@ -104,7 +104,7 @@ export function renderDetail(movie, state) {
         const p = computePressPlayAt(nye, parseHMS(m.cue_timestamp), offsetSec)
         return { m, p, st: filmStatus(now, p, parseHMS(m.runtime)) }
       })
-      .filter(x => x.st !== 'too_late')
+      .filter(x => x.st === 'future')
       .sort((a, b) => (nye.getTime() - a.p.getTime()) - (nye.getTime() - b.p.getTime()))
       .slice(0, 6)
 
@@ -229,14 +229,28 @@ export function renderDetail(movie, state) {
   `
 }
 
-export function startDetailCountdownLoop(root, { getNow = () => new Date(), getLang = () => 'en', onTick, onStatusChange } = {}) {
+export function startDetailCountdownLoop(root, { getNow = () => new Date(), getLang = () => 'en', getTz, onTick, onStatusChange, onTargetChange, schedule, clear } = {}) {
+  const customSchedule = typeof schedule === 'function'
+  const sched = schedule || ((cb, ms) => setTimeout(cb, ms))
+  const clr = clear || clearTimeout
   let stopped = false
   let timer = null
   let lastStatus = null
+  let lastNyeMs = null
 
   function tick() {
     if (stopped || !root) return
     const now = getNow()
+    if (typeof getTz === 'function') {
+      const nyeMs = nextNYEMidnight(now, getTz()).getTime()
+      if (lastNyeMs !== null && nyeMs !== lastNyeMs) {
+        lastNyeMs = nyeMs
+        if (typeof onTargetChange === 'function') onTargetChange(nyeMs)
+        if (stopped) return
+      } else {
+        lastNyeMs = nyeMs
+      }
+    }
     const lang = getLang()
     const el = root.querySelector ? root.querySelector('#detail-live-countdown') : null
     if (el) {
@@ -266,18 +280,19 @@ export function startDetailCountdownLoop(root, { getNow = () => new Date(), getL
         }
         if (lastStatus !== null && lastStatus !== st.status && typeof onStatusChange === 'function') {
           onStatusChange(st.status)
+          if (stopped) return
         }
         lastStatus = st.status
       }
     }
     if (typeof onTick === 'function') onTick(now)
-    const delay = Math.max(50, 1000 - (now.getTime() % 1000) + 15)
-    timer = setTimeout(tick, delay)
+    const delay = customSchedule ? 1000 : Math.max(50, 1000 - (now.getTime() % 1000) + 15)
+    timer = sched(tick, delay)
   }
 
   function handleVisibility() {
     if (typeof document !== 'undefined' && !document.hidden && !stopped) {
-      if (timer != null) clearTimeout(timer)
+      if (timer != null) clr(timer)
       tick()
     }
   }
@@ -289,7 +304,7 @@ export function startDetailCountdownLoop(root, { getNow = () => new Date(), getL
   tick()
   return () => {
     stopped = true
-    if (timer != null) clearTimeout(timer)
+    if (timer != null) clr(timer)
     if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
       document.removeEventListener('visibilitychange', handleVisibility)
     }

@@ -48,16 +48,21 @@ test('nextNYEMidnight (Buenos Aires, mid-year) lands on Jan 1 00:00:00', () => {
   assert.equal(localParts(out, 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
 })
 
-test('nextNYEMidnight inside grace window (01:00 local Jan 1) returns that same NYE', () => {
+test('nextNYEMidnight inside 24h grace window (01:00 and 23:59:59 local Jan 1) returns that same NYE', () => {
   // 01:00 AR Jan 1 2027 = 04:00 UTC
-  const now = new Date('2027-01-01T04:00:00Z')
-  const out = nextNYEMidnight(now, 'America/Argentina/Buenos_Aires')
-  assert.equal(localParts(out, 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
+  const early = new Date('2027-01-01T04:00:00Z')
+  assert.equal(localParts(nextNYEMidnight(early, 'America/Argentina/Buenos_Aires'), 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
+  // 07:00 AR Jan 1 2027 = 10:00 UTC (still Jan 1, within 24h window)
+  const morning = new Date('2027-01-01T10:00:00Z')
+  assert.equal(localParts(nextNYEMidnight(morning, 'America/Argentina/Buenos_Aires'), 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
+  // 23:59:59 AR Jan 1 2027 = 2027-01-02T02:59:59Z
+  const endOfJan1 = new Date('2027-01-02T02:59:59Z')
+  assert.equal(localParts(nextNYEMidnight(endOfJan1, 'America/Argentina/Buenos_Aires'), 'America/Argentina/Buenos_Aires'), '2027-01-01 00:00:00')
 })
 
-test('nextNYEMidnight past grace window (07:00 local Jan 1) rolls to next year', () => {
-  // 07:00 AR Jan 1 2027 = 10:00 UTC
-  const now = new Date('2027-01-01T10:00:00Z')
+test('nextNYEMidnight past 24h grace window (00:00:00 local Jan 2) rolls to next year', () => {
+  // 00:00:00 AR Jan 2 2027 = 03:00:00 UTC
+  const now = new Date('2027-01-02T03:00:00Z')
   const out = nextNYEMidnight(now, 'America/Argentina/Buenos_Aires')
   assert.equal(localParts(out, 'America/Argentina/Buenos_Aires'), '2028-01-01 00:00:00')
 })
